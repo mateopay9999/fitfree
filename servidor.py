@@ -22,10 +22,22 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
         super().__init__(*args, directory=RAIZ, **kwargs)
 
     def end_headers(self):
-        # Sin caché: así, cuando cambie el código, el navegador ve la versión nueva.
-        self.send_header("Cache-Control", "no-store")
+        # Sin caché de ninguna clase: cuando edites un archivo, el navegador tiene
+        # que ver la versión nueva SIEMPRE. Si no, te vuelves loco creyendo que tu
+        # cambio no funciona cuando en realidad ni lo ha leído.
+        self.send_header("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0")
+        self.send_header("Pragma", "no-cache")
+        self.send_header("Expires", "0")
         self.send_header("X-Content-Type-Options", "nosniff")
         super().end_headers()
+
+    def send_head(self):
+        # SimpleHTTPRequestHandler responde 304 "no ha cambiado" si el navegador
+        # manda If-Modified-Since. En desarrollo eso estorba: lo desactivamos.
+        for cabecera in ("If-Modified-Since", "If-None-Match"):
+            while cabecera in self.headers:
+                del self.headers[cabecera]
+        return super().send_head()
 
     def log_message(self, formato, *args):
         pass  # sin ruido en la terminal

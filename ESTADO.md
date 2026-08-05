@@ -15,9 +15,17 @@
   busca productos de marca en Open Food Facts (gratis, sin clave).
 - **Alimentos propios**: crear, favoritos, recientes. Lo que viene de internet se copia a
   tu base para que siga estando mañana sin conexión.
+- **Plan semanal**: asignas rutina a cada día (o planes de partida: PPL 6 días, PPL 3 días,
+  Torso/Pierna, Cuerpo completo, En casa). La app te dice qué toca hoy, en Entrenos y en Hoy.
+- **Modo guiado**: te lleva ejercicio a ejercicio, con barra de progreso, hueco para la
+  imagen, «cómo se hace», lo que levantaste la última vez y el descanso arrancando solo.
+  Se puede cambiar a modo lista con «Ver todo».
+- **Descansos por ejercicio**, no un número único: 3 min en básicos pesados, 2 min en
+  accesorios, 60-90 s en aislamiento, 1 min en core. Basado en Schoenfeld (2016), que
+  comparó 1 vs 3 minutos y encontró que 3 gana en fuerza *y* en hipertrofia.
 - **Entrenos**: rutinas Push / Pull / Piernas / Torso / Cuerpo completo / En casa, o libre.
-  Series con kg y reps, temporizador de descanso automático, "la última vez levantaste X",
-  volumen en vivo, historial y records (1RM estimado por Epley).
+  Series con kg y reps, "la última vez levantaste X", volumen en vivo, historial y records
+  (1RM estimado por Epley).
 - **Cardio** con estimación de calorías por METs.
 - **Progreso**: peso con media móvil de 7 días, ritmo semanal, proyección al objetivo,
   medidas corporales, calorías por día contra el objetivo, resumen semanal.
@@ -42,6 +50,19 @@ modo oscuro y móvil · service worker registrado.
 3. «huevos revueltos» no encontraba nada → segunda pasada de búsqueda más blanda.
 4. **«arroz» resolvía a arroz crudo** (360 kcal/100 g en vez de 130) → el cocido va primero.
 5. El volumen del entreno se quedaba en 0 al marcar series → se actualiza en vivo.
+6. Los ajustes nuevos no llegaban a quien ya tenía datos guardados: `Object.assign` no
+   fusiona por dentro, así que el objeto `ajustes` se reemplazaba entero. Ahora se fusiona
+   a mano en `cargar()`. Ojo con esto al añadir cualquier ajuste nuevo.
+7. El servidor mandaba cabeceras de caché flojas y el navegador seguía ejecutando código
+   viejo. Ahora manda `no-store, no-cache` e ignora `If-Modified-Since`.
+
+## Pendiente inmediato
+
+**Imágenes de los ejercicios.** El hueco ya está en el modo guiado (`info.imagen` →
+`iconos/ejercicios/…`), pero faltan las imágenes. La vía legal es
+[wger](https://github.com/wger-project/wger), licencia CC-BY-SA 4.0: se pueden usar dando
+crédito. Hay que descargar las de nuestros 44 ejercicios y añadir el campo `imagen` en
+`js/ejercicios.js`, más una nota de atribución en la app.
 
 ---
 

@@ -98,6 +98,71 @@ export const PLANTILLAS = [
     ejercicios: ['p10', 'x5', 'l5', 'x1', 'x4'] }
 ];
 
+/* ------------------------------------------------------------ Descansos ---
+ *
+ * Cuánto descansar entre series. Durante años se dijo que descansar poco daba
+ * más músculo; resultó ser falso. Schoenfeld (2016) comparó 1 minuto contra 3
+ * en gente entrenada y los 3 minutos ganaron EN FUERZA Y EN HIPERTROFIA.
+ * La razón es sencilla: descansado levantas más peso y haces más repeticiones,
+ * y ese trabajo extra es lo que construye el músculo.
+ *
+ * Por eso el descanso va por ejercicio y no un número único para todo:
+ * una sentadilla pesada te deja sin aire, unas elevaciones laterales no.
+ */
+
+/** Básicos pesados: mueven mucho peso y mucha masa muscular. */
+const BASICOS = ['p1', 'p2', 'p4', 'p7', 't1', 't3', 'l1', 'l3', 'l4', 'l10'];
+
+/** Aislamiento: un solo músculo, poca fatiga general. */
+const AISLAMIENTO = ['p6', 'p8', 'p9', 't6', 't7', 't8', 't9', 'l7', 'l8', 'l9', 'x2'];
+
+/** Segundos de descanso recomendados para un ejercicio. */
+export function descansoDe(ejId) {
+  const ej = ejercicioPorId(ejId);
+  if (BASICOS.indexOf(ejId) !== -1) return 180;
+  if (AISLAMIENTO.indexOf(ejId) !== -1) return 75;
+  if (ej && (ej.tipo === 'core' || ej.porTiempo)) return 60;
+  return 120;                                    // accesorios
+}
+
+export function explicarDescanso(ejId) {
+  if (BASICOS.indexOf(ejId) !== -1) return 'Básico pesado: 3 min para recuperar de verdad.';
+  if (AISLAMIENTO.indexOf(ejId) !== -1) return 'Aislamiento: con 60-90 s sobra.';
+  const ej = ejercicioPorId(ejId);
+  if (ej && (ej.tipo === 'core' || ej.porTiempo)) return 'Core: 1 min.';
+  return 'Accesorio: 2 min.';
+}
+
+/* ------------------------------------------------------------ Plan semanal */
+
+export const DIAS_SEMANA = [
+  { id: 1, corto: 'L', nombre: 'Lunes' },
+  { id: 2, corto: 'M', nombre: 'Martes' },
+  { id: 3, corto: 'X', nombre: 'Miércoles' },
+  { id: 4, corto: 'J', nombre: 'Jueves' },
+  { id: 5, corto: 'V', nombre: 'Viernes' },
+  { id: 6, corto: 'S', nombre: 'Sábado' },
+  { id: 0, corto: 'D', nombre: 'Domingo' }
+];
+
+/** Planes de partida. Se pueden cambiar día a día después. */
+export const PLANES = [
+  { id: 'ppl6', nombre: 'PPL 6 días', desc: 'Push · Pull · Piernas, dos veces por semana',
+    dias: { 1: 'push', 2: 'pull', 3: 'legs', 4: 'push', 5: 'pull', 6: 'legs', 0: null } },
+  { id: 'ppl3', nombre: 'PPL 3 días', desc: 'Push · Pull · Piernas, una vez por semana',
+    dias: { 1: 'push', 3: 'pull', 5: 'legs', 2: null, 4: null, 6: null, 0: null } },
+  { id: 'torso4', nombre: 'Torso/Pierna 4 días', desc: 'Dos de torso y dos de pierna',
+    dias: { 1: 'torso', 2: 'legs', 4: 'torso', 5: 'legs', 3: null, 6: null, 0: null } },
+  { id: 'full3', nombre: 'Cuerpo completo 3 días', desc: 'Ideal si empiezas o vas justo de tiempo',
+    dias: { 1: 'full', 3: 'full', 5: 'full', 2: null, 4: null, 6: null, 0: null } },
+  { id: 'casa3', nombre: 'En casa 3 días', desc: 'Sin material',
+    dias: { 1: 'casa', 3: 'casa', 5: 'casa', 2: null, 4: null, 6: null, 0: null } }
+];
+
+export function plantillaPorId(id) {
+  return PLANTILLAS.find((p) => p.id === id) || null;
+}
+
 export function ejercicioPorId(id) {
   return EJERCICIOS.find((e) => e.id === id) || null;
 }

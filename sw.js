@@ -3,7 +3,7 @@
  * Sube el número de CACHE cada vez que cambies archivos, así el navegador
  * se entera de que hay versión nueva. */
 
-const CACHE = 'mateofit-v1';
+const CACHE = 'mateofit-v2';
 
 const ARCHIVOS = [
   './',

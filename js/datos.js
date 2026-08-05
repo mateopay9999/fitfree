@@ -20,7 +20,8 @@ const INICIAL = {
   entrenos: [],
   cardio: [],
   misPlantillas: [],
-  ajustes: { tema: 'auto', devolverKcalEjercicio: false }
+  plan: null,        // { 1:'push', 2:'pull', ... } por día de la semana (0 = domingo)
+  ajustes: { tema: 'auto', devolverKcalEjercicio: false, modoGuiado: true }
 };
 
 export const COMIDAS = [
@@ -35,8 +36,16 @@ function cargar() {
     const crudo = localStorage.getItem(CLAVE);
     if (!crudo) return estructura(INICIAL);
     const datos = JSON.parse(crudo);
+
     // Rellenar claves que falten (por si guardaste con una versión anterior).
-    return estructura(Object.assign({}, INICIAL, datos));
+    const fusion = Object.assign({}, INICIAL, datos);
+
+    // Ojo: Object.assign NO fusiona por dentro. Si mañana añado un ajuste nuevo,
+    // a quien ya tenga datos guardados le llegaría sin él y saldría "undefined".
+    // Por eso los objetos anidados se fusionan a mano.
+    fusion.ajustes = Object.assign({}, INICIAL.ajustes, datos.ajustes || {});
+
+    return estructura(fusion);
   } catch (e) {
     console.error('No se pudieron leer los datos guardados:', e);
     return estructura(INICIAL);
@@ -165,6 +174,14 @@ export function alternarFavorito(id) {
   if (i === -1) estado.favoritos.push(id); else estado.favoritos.splice(i, 1);
   guardar();
   return esFavorito(id);
+}
+
+/* -------------------------------------------------------- Plan de entreno */
+
+/** Qué rutina toca en una fecha, según el plan semanal. null = descanso. */
+export function rutinaDelDia(fecha) {
+  if (!estado.plan) return null;
+  return estado.plan[desdeISO(fecha).getDay()] || null;
 }
 
 /* -------------------------------------------------------- Peso y progreso */

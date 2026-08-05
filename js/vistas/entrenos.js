@@ -1,30 +1,37 @@
-/* Entrenos: rutinas, series y cardio. */
+/* Entrenos: plan semanal, modo guiado, series y cardio. */
 
-import { estado, guardar, nuevoId, hoyISO, nombreDia } from '../datos.js';
+import { estado, guardar, nuevoId, hoyISO, nombreDia, pesoActual, rutinaDelDia, desdeISO, sumarDias } from '../datos.js';
 import { el, avisar, abrirHoja, cerrarHoja, confirmar, num, vacio } from '../ui.js';
-import { EJERCICIOS, PLANTILLAS, ejercicioPorId, porGrupos } from '../ejercicios.js';
+import {
+  EJERCICIOS, PLANTILLAS, PLANES, DIAS_SEMANA,
+  ejercicioPorId, plantillaPorId, porGrupos, descansoDe, explicarDescanso
+} from '../ejercicios.js';
 import { estimar1RM, volumenEntreno, ACTIVIDADES_CARDIO, kcalCardio } from '../calculos.js';
 import { refrescar, ruta } from '../nav.js';
-import { pesoActual } from '../datos.js';
 
 let cronoFin = null;
 let cronoNodo = null;
 let cronoTic = null;
+let indiceGuiado = 0;
 
 export function vista() {
   const activo = estado.entrenos.find((e) => e.estado === 'activo');
-  if (activo) return pantallaEntreno(activo);
+  if (activo) {
+    return estado.ajustes.modoGuiado ? pantallaGuiada(activo) : pantallaLista(activo);
+  }
 
   const c = el('div');
   c.appendChild(el('div', { class: 'seccion' }, [el('h1', { texto: 'Entrenos' })]));
 
-  /* Empezar */
-  c.appendChild(el('h2', { texto: 'Empezar una rutina' }));
+  c.appendChild(tarjetaHoy());
+  c.appendChild(tarjetaPlan());
+
+  /* Empezar otra cosa */
+  c.appendChild(el('div', { class: 'seccion' }, [el('h2', { texto: 'O empieza otra rutina' })]));
   const rejilla = el('div', { style: 'display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));margin-bottom:8px' });
   PLANTILLAS.forEach((p) => {
     rejilla.appendChild(el('button', {
-      class: 'tarjeta',
-      style: 'text-align:left;cursor:pointer;margin:0',
+      class: 'tarjeta', style: 'text-align:left;cursor:pointer;margin:0',
       onclick: () => empezar(p)
     }, [
       el('div', { style: 'font-weight:650;margin-bottom:2px', texto: p.nombre }),
@@ -35,53 +42,12 @@ export function vista() {
   c.appendChild(rejilla);
 
   c.appendChild(el('div', { class: 'fila', style: 'margin:12px 0' }, [
-    el('button', { class: 'btn secundario', onclick: () => empezar({ id: 'libre', nombre: 'Entreno libre', ejercicios: [] }) }, '➕ Entreno libre'),
+    el('button', { class: 'btn secundario', onclick: () => empezar({ id: 'libre', nombre: 'Entreno libre', ejercicios: [] }) }, '➕ Libre'),
     el('button', { class: 'btn secundario', onclick: abrirCardio }, '🏃 Cardio')
   ]));
 
-  /* Historial */
-  const hechos = estado.entrenos.filter((e) => e.estado !== 'activo').slice().reverse();
-  c.appendChild(el('div', { class: 'seccion' }, [el('h2', { texto: 'Historial' })]));
+  c.appendChild(historial());
 
-  if (!hechos.length && !estado.cardio.length) {
-    c.appendChild(el('div', { class: 'tarjeta' }, [
-      vacio('💪', 'Todavía no has registrado ningún entreno. Elige una rutina de arriba y empieza.')
-    ]));
-  } else {
-    const ul = el('ul', { class: 'lista tarjeta plana' });
-    hechos.slice(0, 20).forEach((e) => {
-      const vol = volumenEntreno(e);
-      const series = (e.ejercicios || []).reduce((s, ej) => s + (ej.series || []).filter((x) => x.hecha).length, 0);
-      ul.appendChild(el('li', null, [
-        el('button', { class: 'item', onclick: () => verEntreno(e) }, [
-          el('div', { class: 'item-txt' }, [
-            el('div', { class: 'item-tit', texto: e.nombre }),
-            el('div', { class: 'item-sub', texto: nombreDia(e.dia) + ' · ' + series + ' series · ' + num(vol) + ' kg de volumen' })
-          ]),
-          el('div', { class: 'item-der' }, [el('span', { class: 'etiqueta ok', texto: 'hecho' })])
-        ])
-      ]));
-    });
-    estado.cardio.slice().reverse().slice(0, 10).forEach((e) => {
-      ul.appendChild(el('li', null, [
-        el('button', {
-          class: 'item',
-          onclick: () => confirmar('Borrar cardio', '¿Quitar «' + e.nombreActividad + '» del ' + nombreDia(e.dia) + '?', 'Borrar', () => {
-            estado.cardio = estado.cardio.filter((x) => x.id !== e.id);
-            guardar(); refrescar();
-          })
-        }, [
-          el('div', { class: 'item-txt' }, [
-            el('div', { class: 'item-tit', texto: '🏃 ' + e.nombreActividad }),
-            el('div', { class: 'item-sub', texto: nombreDia(e.dia) + ' · ' + e.minutos + ' min · ≈ ' + e.kcal + ' kcal' })
-          ])
-        ])
-      ]));
-    });
-    c.appendChild(ul);
-  }
-
-  /* Records */
   const records = calcularRecords();
   if (records.length) {
     c.appendChild(el('div', { class: 'seccion' }, [el('h2', { texto: 'Tus mejores marcas' })]));
@@ -105,6 +71,158 @@ export function vista() {
   return c;
 }
 
+/* ------------------------------------------------------------- Hoy toca */
+
+function tarjetaHoy() {
+  const hoy = hoyISO();
+  const rutinaId = rutinaDelDia(hoy);
+  const yaHecho = estado.entrenos.some((e) => e.dia === hoy && e.estado !== 'activo');
+
+  if (!estado.plan) {
+    return el('div', { class: 'tarjeta' }, [
+      el('h2', { texto: '¿Qué toca hoy?' }),
+      el('p', { class: 'ayuda', texto: 'Si asignas una rutina a cada día de la semana, la app te dirá qué toca sin que tengas que decidir nada. Decidir cansa; que te lo den hecho, no.' }),
+      el('button', { class: 'btn ancho', onclick: abrirPlan }, 'Crear mi plan semanal')
+    ]);
+  }
+
+  if (!rutinaId) {
+    return el('div', { class: 'tarjeta' }, [
+      el('div', { style: 'text-align:center;padding:8px 0' }, [
+        el('div', { style: 'font-size:2rem', texto: '😌' }),
+        el('h2', { texto: 'Hoy toca descansar', style: 'margin:6px 0 4px' }),
+        el('p', { class: 'ayuda', style: 'margin:0', texto: 'El músculo crece descansando, no entrenando. Si te apetece moverte, camina.' })
+      ])
+    ]);
+  }
+
+  const plantilla = plantillaPorId(rutinaId);
+  if (!plantilla) return el('div');
+
+  return el('div', { class: 'tarjeta', style: 'border-color:var(--acento)' }, [
+    el('div', { style: 'display:flex;align-items:center;gap:12px;margin-bottom:12px' }, [
+      el('div', { style: 'flex:1' }, [
+        el('div', { class: 'anillo-eti', texto: 'Hoy toca' }),
+        el('h2', { style: 'margin:2px 0 0', texto: plantilla.nombre }),
+        el('div', { class: 'item-sub', texto: plantilla.desc + ' · ' + plantilla.ejercicios.length + ' ejercicios' })
+      ]),
+      yaHecho ? el('span', { class: 'etiqueta ok', texto: 'hecho' }) : null
+    ]),
+    el('button', {
+      class: 'btn ancho',
+      onclick: () => empezar(plantilla)
+    }, yaHecho ? 'Repetir entreno' : 'Empezar')
+  ]);
+}
+
+/* --------------------------------------------------------- Plan semanal */
+
+function tarjetaPlan() {
+  if (!estado.plan) return el('div');
+
+  const caja = el('div', { class: 'tarjeta' });
+  caja.appendChild(el('div', { class: 'seccion', style: 'margin-top:0' }, [
+    el('h2', { texto: 'Tu semana' }),
+    el('button', { class: 'chip', onclick: abrirPlan }, 'Cambiar')
+  ]));
+
+  const hoyDia = new Date().getDay();
+  const tira = el('div', { style: 'display:flex;gap:6px' });
+
+  DIAS_SEMANA.forEach((d) => {
+    const rutinaId = estado.plan[d.id];
+    const plantilla = rutinaId ? plantillaPorId(rutinaId) : null;
+    const esHoy = d.id === hoyDia;
+
+    tira.appendChild(el('div', {
+      style: 'flex:1;text-align:center;padding:9px 2px;border-radius:10px;min-width:0;' +
+        (esHoy ? 'background:var(--acento-suave);border:1px solid var(--acento)' : 'background:var(--superficie-2)')
+    }, [
+      el('div', { style: 'font-size:.75rem;font-weight:700;' + (esHoy ? 'color:var(--acento)' : 'color:var(--texto-2)'), texto: d.corto }),
+      el('div', {
+        style: 'font-size:.625rem;margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--texto-2)',
+        texto: plantilla ? plantilla.nombre.split(' ')[0] : '—'
+      })
+    ]));
+  });
+
+  caja.appendChild(tira);
+  return caja;
+}
+
+function abrirPlan() {
+  const borrador = Object.assign({}, estado.plan || {});
+  const cuerpo = el('div');
+  const dias = el('div');
+
+  function pintarDias() {
+    dias.textContent = '';
+    DIAS_SEMANA.forEach((d) => {
+      const sel = el('select', { 'aria-label': d.nombre });
+      sel.appendChild(el('option', { value: '', texto: 'Descanso' }));
+      PLANTILLAS.forEach((p) => {
+        const o = el('option', { value: p.id, texto: p.nombre });
+        if (borrador[d.id] === p.id) o.selected = true;
+        sel.appendChild(o);
+      });
+      sel.addEventListener('change', () => { borrador[d.id] = sel.value || null; });
+
+      dias.appendChild(el('div', {
+        style: 'display:grid;grid-template-columns:92px 1fr;gap:10px;align-items:center;margin-bottom:10px'
+      }, [
+        el('label', { texto: d.nombre, style: 'font-size:.875rem;font-weight:600' }),
+        sel
+      ]));
+    });
+  }
+
+  cuerpo.appendChild(el('p', { class: 'ayuda', texto: 'Elige un plan de partida y luego ajusta el día que quieras. Puedes cambiarlo cuando te dé la gana.' }));
+
+  const atajos = el('div', { class: 'chips', style: 'margin-bottom:18px' });
+  PLANES.forEach((p) => {
+    atajos.appendChild(el('button', {
+      class: 'chip',
+      onclick: () => {
+        Object.keys(p.dias).forEach((k) => { borrador[k] = p.dias[k]; });
+        pintarDias();
+        avisar(p.nombre);
+      }
+    }, p.nombre));
+  });
+  cuerpo.appendChild(atajos);
+
+  pintarDias();
+  cuerpo.appendChild(dias);
+
+  cuerpo.appendChild(el('div', { class: 'pista-caja gris' }, [
+    el('span', { texto: '💡' }),
+    el('div', { texto: 'Deja al menos un día de descanso. Entrenar el mismo músculo dos días seguidos no lo hace crecer más: lo hace crecer menos.' })
+  ]));
+
+  cuerpo.appendChild(el('button', {
+    class: 'btn ancho',
+    onclick: () => {
+      estado.plan = borrador;
+      guardar();
+      cerrarHoja();
+      refrescar();
+      avisar('Plan guardado');
+    }
+  }, 'Guardar plan'));
+
+  if (estado.plan) {
+    cuerpo.appendChild(el('button', {
+      class: 'btn secundario ancho', style: 'margin-top:8px',
+      onclick: () => {
+        estado.plan = null;
+        guardar(); cerrarHoja(); refrescar();
+      }
+    }, 'Quitar el plan'));
+  }
+
+  abrirHoja('Plan semanal', cuerpo);
+}
+
 /* --------------------------------------------------------------- Empezar */
 
 function empezar(plantilla) {
@@ -124,20 +242,9 @@ function empezar(plantilla) {
     })
   };
   estado.entrenos.push(entreno);
+  indiceGuiado = 0;
   guardar();
   refrescar();
-}
-
-function textoVolumen(entreno) {
-  const series = (entreno.ejercicios || []).reduce((s, ej) => s + ej.series.filter((x) => x.hecha).length, 0);
-  return 'En curso · ' + series + ' series · ' + num(volumenEntreno(entreno)) + ' kg de volumen';
-}
-
-/* El total de arriba tiene que moverse al marcar una serie: si no, parece que no
- * se ha guardado nada. */
-function refrescarVolumen(entreno) {
-  const n = document.getElementById('volumen-vivo');
-  if (n) n.textContent = textoVolumen(entreno);
 }
 
 function nuevaSerie(ejId) {
@@ -159,97 +266,139 @@ function ultimaSerie(ejId) {
   return null;
 }
 
-/* ------------------------------------------------------- Entreno en curso */
+function textoVolumen(entreno) {
+  const series = (entreno.ejercicios || []).reduce((s, ej) => s + ej.series.filter((x) => x.hecha).length, 0);
+  return series + ' series · ' + num(volumenEntreno(entreno)) + ' kg';
+}
 
-function pantallaEntreno(entreno) {
+function refrescarVolumen(entreno) {
+  const n = document.getElementById('volumen-vivo');
+  if (n) n.textContent = textoVolumen(entreno);
+}
+
+/* ==================================================== MODO GUIADO ========= */
+
+function pantallaGuiada(entreno) {
   const c = el('div');
 
-  c.appendChild(el('div', { class: 'seccion' }, [
-    el('div', null, [
-      el('h1', { texto: entreno.nombre }),
-      el('p', { class: 'sub', id: 'volumen-vivo', texto: textoVolumen(entreno) })
-    ])
+  if (!entreno.ejercicios.length) return pantallaLista(entreno);
+  if (indiceGuiado >= entreno.ejercicios.length) indiceGuiado = entreno.ejercicios.length - 1;
+  if (indiceGuiado < 0) indiceGuiado = 0;
+
+  const ej = entreno.ejercicios[indiceGuiado];
+  const info = ejercicioPorId(ej.ejId);
+
+  /* Cabecera con progreso del entreno */
+  c.appendChild(el('div', { style: 'display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px' }, [
+    el('div', { style: 'min-width:0' }, [
+      el('div', { class: 'anillo-eti', texto: entreno.nombre }),
+      el('div', { id: 'volumen-vivo', class: 'item-sub', texto: textoVolumen(entreno) })
+    ]),
+    el('button', {
+      class: 'chip',
+      onclick: () => { estado.ajustes.modoGuiado = false; guardar(); refrescar(); }
+    }, '☰ Ver todo')
   ]));
 
-  entreno.ejercicios.forEach((ej, idx) => {
-    c.appendChild(tarjetaEjercicio(entreno, ej, idx));
+  /* Puntitos de progreso por ejercicio */
+  const puntos = el('div', { style: 'display:flex;gap:5px;margin-bottom:18px' });
+  entreno.ejercicios.forEach((x, i) => {
+    const completo = x.series.length && x.series.every((s) => s.hecha);
+    const algo = x.series.some((s) => s.hecha);
+    puntos.appendChild(el('button', {
+      'aria-label': 'Ir a ' + x.nombre,
+      style: 'flex:1;height:5px;border:0;padding:0;border-radius:99px;cursor:pointer;background:' +
+        (i === indiceGuiado ? 'var(--acento)' : completo ? 'color-mix(in srgb, var(--acento) 55%, transparent)'
+          : algo ? 'var(--aviso)' : 'var(--superficie-2)'),
+      onclick: () => { indiceGuiado = i; refrescar(); }
+    }));
   });
+  c.appendChild(puntos);
 
-  c.appendChild(el('button', {
-    class: 'btn secundario ancho', style: 'margin:6px 0 14px',
-    onclick: () => elegirEjercicio((id) => {
-      const e = ejercicioPorId(id);
-      entreno.ejercicios.push({ ejId: id, nombre: e.n, series: [nuevaSerie(id)] });
-      guardar();
-      cerrarHoja();
-      refrescar();
-    })
-  }, '➕ Añadir ejercicio'));
+  /* Tarjeta del ejercicio */
+  const tarjeta = el('div', { class: 'tarjeta' });
 
-  c.appendChild(el('button', {
-    class: 'btn ancho',
-    onclick: () => {
-      const series = entreno.ejercicios.reduce((s, ej) => s + ej.series.filter((x) => x.hecha).length, 0);
-      if (!series) {
-        confirmar('Sin series', 'No has marcado ninguna serie como hecha. ¿Descartar el entreno?', 'Descartar', () => {
-          estado.entrenos = estado.entrenos.filter((e) => e.id !== entreno.id);
-          guardar(); pararCrono(); refrescar();
-        });
-        return;
-      }
-      entreno.estado = 'hecho';
-      entreno.fin = Date.now();
-      entreno.duracion = Math.round((entreno.fin - entreno.inicio) / 60000);
-      guardar();
-      pararCrono();
-      refrescar();
-      avisar('¡Entreno guardado! ' + num(volumenEntreno(entreno)) + ' kg movidos');
-    }
-  }, '✓ Terminar entreno'));
+  tarjeta.appendChild(el('div', { class: 'anillo-eti', texto: 'Ejercicio ' + (indiceGuiado + 1) + ' de ' + entreno.ejercicios.length }));
+  tarjeta.appendChild(el('h1', { style: 'margin:4px 0 2px;font-size:1.35rem', texto: ej.nombre }));
+  if (info) tarjeta.appendChild(el('div', { class: 'item-sub', style: 'margin-bottom:14px', texto: info.musculo + ' · ' + info.equipo }));
 
-  c.appendChild(el('button', {
-    class: 'btn peligro ancho', style: 'margin-top:8px',
-    onclick: () => confirmar('Descartar entreno', 'Se perderá lo registrado en esta sesión.', 'Descartar', () => {
-      estado.entrenos = estado.entrenos.filter((e) => e.id !== entreno.id);
-      guardar(); pararCrono(); refrescar();
-    })
-  }, 'Descartar'));
+  tarjeta.appendChild(demostracion(info));
+
+  if (info) {
+    tarjeta.appendChild(el('details', { style: 'margin:12px 0' }, [
+      el('summary', { style: 'cursor:pointer;font-size:.875rem;font-weight:600', texto: 'Cómo se hace' }),
+      el('p', { class: 'ayuda', style: 'margin-top:8px', texto: info.ins }),
+      el('p', { class: 'ayuda', texto: 'Si notas dolor (no esfuerzo), para.' })
+    ]));
+  }
+
+  const ant = ultimaSerie(ej.ejId);
+  if (ant) {
+    tarjeta.appendChild(el('div', { class: 'pista-caja gris' }, [
+      el('span', { texto: '📌' }),
+      el('div', { texto: 'La última vez: ' + ant.kg + ' kg × ' + ant.reps + ' reps. Si te salieron fáciles, sube un poco.' })
+    ]));
+  }
+
+  tarjeta.appendChild(seriesDe(entreno, ej, info));
+  c.appendChild(tarjeta);
+
+  /* Navegación */
+  c.appendChild(el('div', { class: 'fila', style: 'margin-bottom:10px' }, [
+    el('button', {
+      class: 'btn secundario', disabled: indiceGuiado === 0,
+      onclick: () => { indiceGuiado--; refrescar(); }
+    }, '‹ Anterior'),
+    indiceGuiado < entreno.ejercicios.length - 1
+      ? el('button', { class: 'btn', onclick: () => { indiceGuiado++; refrescar(); } }, 'Siguiente ›')
+      : el('button', { class: 'btn', onclick: () => terminar(entreno) }, '✓ Terminar')
+  ]));
+
+  c.appendChild(el('div', { class: 'fila' }, [
+    el('button', {
+      class: 'btn secundario', style: 'min-height:40px',
+      onclick: () => elegirEjercicio((id) => {
+        const e = ejercicioPorId(id);
+        entreno.ejercicios.push({ ejId: id, nombre: e.n, series: [nuevaSerie(id)] });
+        indiceGuiado = entreno.ejercicios.length - 1;
+        guardar(); cerrarHoja(); refrescar();
+      })
+    }, '➕ Ejercicio'),
+    el('button', {
+      class: 'btn secundario', style: 'min-height:40px',
+      onclick: () => terminar(entreno)
+    }, 'Terminar')
+  ]));
 
   return c;
 }
 
-function tarjetaEjercicio(entreno, ej, idx) {
-  const info = ejercicioPorId(ej.ejId);
-  const caja = el('div', { class: 'tarjeta' });
+/** Imagen del ejercicio, o un hueco honesto si todavía no la hay. */
+function demostracion(info) {
+  if (info && info.imagen) {
+    return el('img', {
+      src: 'iconos/ejercicios/' + info.imagen,
+      alt: 'Demostración de ' + info.n,
+      loading: 'lazy',
+      style: 'width:100%;border-radius:12px;background:var(--superficie-2);aspect-ratio:4/3;object-fit:contain'
+    });
+  }
+  return el('div', {
+    style: 'background:var(--superficie-2);border-radius:12px;padding:22px;text-align:center;color:var(--texto-2)'
+  }, [
+    el('div', { style: 'font-size:1.8rem', texto: '🏋️' }),
+    el('p', { class: 'ayuda', style: 'margin:6px 0 0', texto: 'Sin imagen todavía' })
+  ]);
+}
+
+/* -------------------------------------------------------- Series (común) */
+
+function seriesDe(entreno, ej, info) {
+  const caja = el('div', { style: 'margin-top:14px' });
+  const descanso = descansoDe(ej.ejId);
 
   function pintar() {
     caja.textContent = '';
-
-    caja.appendChild(el('div', { style: 'display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:12px' }, [
-      el('div', { style: 'flex:1;min-width:0' }, [
-        el('h3', { texto: ej.nombre, style: 'margin:0' }),
-        info ? el('div', { class: 'item-sub', texto: info.musculo + ' · ' + info.equipo }) : null
-      ]),
-      info ? el('button', {
-        class: 'icono', 'aria-label': 'Cómo se hace',
-        onclick: () => abrirHoja(info.n, el('div', null, [
-          el('p', { texto: info.ins }),
-          el('p', { class: 'ayuda', texto: 'Si notas dolor (no esfuerzo), para. Estas indicaciones son generales, no una valoración de tu caso.' })
-        ]))
-      }, '?') : null,
-      el('button', {
-        class: 'icono', 'aria-label': 'Quitar ejercicio',
-        onclick: () => {
-          entreno.ejercicios.splice(idx, 1);
-          guardar(); refrescar();
-        }
-      }, '✕')
-    ]));
-
-    const ant = ultimaSerie(ej.ejId);
-    if (ant) {
-      caja.appendChild(el('p', { class: 'ayuda', style: 'margin:-4px 0 10px', texto: 'La última vez: ' + ant.kg + ' kg × ' + ant.reps + ' reps' }));
-    }
 
     caja.appendChild(el('div', { class: 'serie-cab' }, [
       el('span', { texto: '#' }), el('span', { texto: 'kg' }), el('span', { texto: 'reps' }), el('span', { texto: '✓' })
@@ -258,6 +407,7 @@ function tarjetaEjercicio(entreno, ej, idx) {
     ej.series.forEach((s, i) => {
       const iKg = el('input', { type: 'number', value: s.kg == null ? '' : String(s.kg), step: '0.5', min: '0', inputmode: 'decimal', 'aria-label': 'Kilos serie ' + (i + 1) });
       const iReps = el('input', { type: 'number', value: s.reps == null ? '' : String(s.reps), min: '0', inputmode: 'numeric', 'aria-label': 'Repeticiones serie ' + (i + 1) });
+
       iKg.addEventListener('input', () => {
         s.kg = iKg.value === '' ? null : Number(iKg.value);
         guardar(); refrescarVolumen(entreno);
@@ -274,7 +424,7 @@ function tarjetaEjercicio(entreno, ej, idx) {
           if (s.hecha && s.kg == null) s.kg = Number(iKg.value) || 0;
           if (s.hecha && s.reps == null) s.reps = Number(iReps.value) || 0;
           guardar();
-          if (s.hecha) empezarCrono(info && info.porTiempo ? 60 : 90);
+          if (s.hecha) empezarCrono(descanso, ej.nombre);
           pintar();
           refrescarVolumen(entreno);
         }
@@ -292,24 +442,115 @@ function tarjetaEjercicio(entreno, ej, idx) {
       }, '+ Serie'),
       ej.series.length > 1 ? el('button', {
         class: 'btn secundario', style: 'min-height:40px',
-        onclick: () => { ej.series.pop(); guardar(); pintar(); }
+        onclick: () => { ej.series.pop(); guardar(); pintar(); refrescarVolumen(entreno); }
       }, '− Serie') : null
     ]));
+
+    caja.appendChild(el('p', {
+      class: 'ayuda', style: 'margin:10px 0 0',
+      texto: '⏱ Descanso ' + Math.round(descanso / 60 * 10) / 10 + ' min. ' + explicarDescanso(ej.ejId)
+    }));
   }
 
   pintar();
   return caja;
 }
 
+/* ==================================================== MODO LISTA ========== */
+
+function pantallaLista(entreno) {
+  const c = el('div');
+
+  c.appendChild(el('div', { style: 'display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:16px' }, [
+    el('div', { style: 'min-width:0' }, [
+      el('h1', { texto: entreno.nombre, style: 'margin:0' }),
+      el('div', { id: 'volumen-vivo', class: 'item-sub', texto: textoVolumen(entreno) })
+    ]),
+    entreno.ejercicios.length ? el('button', {
+      class: 'chip',
+      onclick: () => { estado.ajustes.modoGuiado = true; guardar(); refrescar(); }
+    }, '▶ Guiado') : null
+  ]));
+
+  entreno.ejercicios.forEach((ej, idx) => {
+    const info = ejercicioPorId(ej.ejId);
+    const caja = el('div', { class: 'tarjeta' });
+
+    caja.appendChild(el('div', { style: 'display:flex;justify-content:space-between;align-items:flex-start;gap:8px' }, [
+      el('div', { style: 'flex:1;min-width:0' }, [
+        el('h3', { texto: ej.nombre, style: 'margin:0' }),
+        info ? el('div', { class: 'item-sub', texto: info.musculo + ' · ' + info.equipo }) : null
+      ]),
+      el('button', {
+        class: 'icono', 'aria-label': 'Quitar ejercicio',
+        onclick: () => { entreno.ejercicios.splice(idx, 1); guardar(); refrescar(); }
+      }, '✕')
+    ]));
+
+    const ant = ultimaSerie(ej.ejId);
+    if (ant) caja.appendChild(el('p', { class: 'ayuda', style: 'margin:8px 0 0', texto: 'La última vez: ' + ant.kg + ' kg × ' + ant.reps + ' reps' }));
+
+    caja.appendChild(seriesDe(entreno, ej, info));
+    c.appendChild(caja);
+  });
+
+  c.appendChild(el('button', {
+    class: 'btn secundario ancho', style: 'margin:6px 0 14px',
+    onclick: () => elegirEjercicio((id) => {
+      const e = ejercicioPorId(id);
+      entreno.ejercicios.push({ ejId: id, nombre: e.n, series: [nuevaSerie(id)] });
+      guardar(); cerrarHoja(); refrescar();
+    })
+  }, '➕ Añadir ejercicio'));
+
+  c.appendChild(el('button', { class: 'btn ancho', onclick: () => terminar(entreno) }, '✓ Terminar entreno'));
+  c.appendChild(el('button', {
+    class: 'btn peligro ancho', style: 'margin-top:8px',
+    onclick: () => descartar(entreno)
+  }, 'Descartar'));
+
+  return c;
+}
+
+/* ------------------------------------------------------- Cerrar entreno */
+
+function terminar(entreno) {
+  const series = entreno.ejercicios.reduce((s, ej) => s + ej.series.filter((x) => x.hecha).length, 0);
+  if (!series) return descartar(entreno, true);
+
+  entreno.estado = 'hecho';
+  entreno.fin = Date.now();
+  entreno.duracion = Math.round((entreno.fin - entreno.inicio) / 60000);
+  guardar();
+  pararCrono();
+  indiceGuiado = 0;
+  refrescar();
+  avisar('¡Entreno guardado! ' + num(volumenEntreno(entreno)) + ' kg movidos');
+}
+
+function descartar(entreno, porVacio) {
+  confirmar(
+    porVacio ? 'Sin series marcadas' : 'Descartar entreno',
+    porVacio ? 'No has marcado ninguna serie como hecha. ¿Descartar el entreno?'
+      : 'Se perderá lo registrado en esta sesión.',
+    'Descartar',
+    () => {
+      estado.entrenos = estado.entrenos.filter((e) => e.id !== entreno.id);
+      indiceGuiado = 0;
+      guardar(); pararCrono(); refrescar();
+    }
+  );
+}
+
 /* ---------------------------------------------------- Temporizador descanso */
 
-function empezarCrono(segundos) {
+function empezarCrono(segundos, nombreEjercicio) {
   pararCrono();
   cronoFin = Date.now() + segundos * 1000;
 
   cronoNodo = el('div', { class: 'crono' }, [
     el('span', { texto: 'Descanso' }),
-    el('span', { id: 'crono-txt', texto: formatear(segundos) }),
+    el('span', { id: 'crono-txt', style: 'font-variant-numeric:tabular-nums', texto: formatear(segundos) }),
     el('button', { onclick: () => { cronoFin += 30000; } }, '+30 s'),
     el('button', { onclick: pararCrono }, 'Saltar')
   ]);
@@ -320,7 +561,7 @@ function empezarCrono(segundos) {
     const txt = document.getElementById('crono-txt');
     if (quedan <= 0) {
       pararCrono();
-      avisar('⏱ Descanso terminado');
+      avisar('⏱ Descanso terminado' + (nombreEjercicio ? ' · ' + nombreEjercicio : ''));
       if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
       return;
     }
@@ -409,23 +650,64 @@ function abrirCardio() {
       onclick: () => {
         const a = ACTIVIDADES_CARDIO.find((x) => x.id === actividad);
         estado.cardio.push({
-          id: nuevoId(),
-          dia: ruta.fecha,
-          actividad: actividad,
-          nombreActividad: a.nombre,
-          minutos: minutos,
+          id: nuevoId(), dia: ruta.fecha, actividad: actividad,
+          nombreActividad: a.nombre, minutos: minutos,
           kcal: kcalCardio(actividad, minutos, peso)
         });
-        guardar();
-        cerrarHoja();
-        refrescar();
+        guardar(); cerrarHoja(); refrescar();
         avisar('Cardio registrado');
       }
     }, 'Guardar')
   ]));
 }
 
-/* ----------------------------------------------------------------- Detalle */
+/* --------------------------------------------------------------- Historial */
+
+function historial() {
+  const c = el('div');
+  const hechos = estado.entrenos.filter((e) => e.estado !== 'activo').slice().reverse();
+
+  c.appendChild(el('div', { class: 'seccion' }, [el('h2', { texto: 'Historial' })]));
+
+  if (!hechos.length && !estado.cardio.length) {
+    c.appendChild(el('div', { class: 'tarjeta' }, [
+      vacio('💪', 'Todavía no has registrado ningún entreno.')
+    ]));
+    return c;
+  }
+
+  const ul = el('ul', { class: 'lista tarjeta plana' });
+  hechos.slice(0, 20).forEach((e) => {
+    const series = (e.ejercicios || []).reduce((s, ej) => s + (ej.series || []).filter((x) => x.hecha).length, 0);
+    ul.appendChild(el('li', null, [
+      el('button', { class: 'item', onclick: () => verEntreno(e) }, [
+        el('div', { class: 'item-txt' }, [
+          el('div', { class: 'item-tit', texto: e.nombre }),
+          el('div', { class: 'item-sub', texto: nombreDia(e.dia) + ' · ' + series + ' series · ' + num(volumenEntreno(e)) + ' kg' })
+        ]),
+        el('div', { class: 'item-der' }, [el('span', { class: 'etiqueta ok', texto: 'hecho' })])
+      ])
+    ]));
+  });
+  estado.cardio.slice().reverse().slice(0, 10).forEach((e) => {
+    ul.appendChild(el('li', null, [
+      el('button', {
+        class: 'item',
+        onclick: () => confirmar('Borrar cardio', '¿Quitar «' + e.nombreActividad + '» del ' + nombreDia(e.dia) + '?', 'Borrar', () => {
+          estado.cardio = estado.cardio.filter((x) => x.id !== e.id);
+          guardar(); refrescar();
+        })
+      }, [
+        el('div', { class: 'item-txt' }, [
+          el('div', { class: 'item-tit', texto: '🏃 ' + e.nombreActividad }),
+          el('div', { class: 'item-sub', texto: nombreDia(e.dia) + ' · ' + e.minutos + ' min · ≈ ' + e.kcal + ' kcal' })
+        ])
+      ])
+    ]));
+  });
+  c.appendChild(ul);
+  return c;
+}
 
 function verEntreno(e) {
   const cuerpo = el('div');

@@ -1,6 +1,7 @@
 /* Pantalla Hoy: lo que has comido, lo que te queda y qué hacer ahora. */
 
-import { estado, guardar, dia, totales, totalComida, kcalEjercicio, COMIDAS, hoyISO, sumarDias, nombreDia, nuevoId } from '../datos.js';
+import { estado, guardar, dia, totales, totalComida, kcalEjercicio, COMIDAS, hoyISO, sumarDias, nombreDia, nuevoId, rutinaDelDia } from '../datos.js';
+import { plantillaPorId } from '../ejercicios.js';
 import { el, avisar, anillo, barraMacro, num, abrirHoja, cerrarHoja, vacio } from '../ui.js';
 import { abrirBuscador, abrirDetalle, abrirTexto, abrirCodigo, borrarEntrada } from './comida.js';
 import { porId } from '../alimentos.js';
@@ -98,9 +99,29 @@ export function vista() {
   c.appendChild(el('div', { class: 'seccion' }, [el('h2', { texto: 'Entreno' })]));
 
   if (!entrenosHoy.length && !cardioHoy.length) {
-    c.appendChild(el('div', { class: 'tarjeta' }, [
-      vacio('🏋️', 'Sin entreno registrado este día.', 'Ir a entrenos', () => ir('entrenos'))
-    ]));
+    const rutinaId = rutinaDelDia(fecha);
+    const plantilla = rutinaId ? plantillaPorId(rutinaId) : null;
+
+    if (plantilla) {
+      c.appendChild(el('div', { class: 'tarjeta' }, [
+        el('div', { style: 'display:flex;align-items:center;gap:12px' }, [
+          el('div', { style: 'flex:1;min-width:0' }, [
+            el('div', { class: 'anillo-eti', texto: 'Según tu plan, toca' }),
+            el('div', { style: 'font-weight:650;font-size:1.05rem', texto: plantilla.nombre }),
+            el('div', { class: 'item-sub', texto: plantilla.desc })
+          ]),
+          el('button', { class: 'btn', style: 'min-height:42px', onclick: () => ir('entrenos') }, 'Empezar')
+        ])
+      ]));
+    } else if (estado.plan) {
+      c.appendChild(el('div', { class: 'tarjeta' }, [
+        vacio('😌', 'Según tu plan, hoy toca descansar. El músculo crece descansando.')
+      ]));
+    } else {
+      c.appendChild(el('div', { class: 'tarjeta' }, [
+        vacio('🏋️', 'Sin entreno registrado este día.', 'Ir a entrenos', () => ir('entrenos'))
+      ]));
+    }
   } else {
     const ul = el('ul', { class: 'lista tarjeta plana' });
     entrenosHoy.forEach((e) => {
