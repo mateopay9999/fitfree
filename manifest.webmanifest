@@ -1,0 +1,20 @@
+{
+  "name": "MateoFit",
+  "short_name": "MateoFit",
+  "description": "Nutrición y entrenamiento, sin cuentas y sin conexión.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0f1613",
+  "theme_color": "#0f1613",
+  "lang": "es",
+  "icons": [
+    {
+      "src": "iconos/icono.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

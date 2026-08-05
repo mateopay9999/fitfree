@@ -1,0 +1,10 @@
+# macOS
+.DS_Store
+
+# Python
+__pycache__/
+*.py[cod]
+
+# Copias de seguridad exportadas (son datos personales)
+mateofit-*.json
+mateofit-diario-*.csv
