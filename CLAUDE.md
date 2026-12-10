@@ -66,4 +66,9 @@ sw.js               service worker (offline + instalable)
    en claro. Describirlo siempre así, sin prometer de más.
 8. `sw.js` no puede servirse con `Cache-Control: no-store` o Safari no lo registra, y sin
    service worker la app ni se instala ni funciona sin conexión. Ver `servidor.py`.
-9. Al terminar, actualizar `ESTADO.md`.
+9. Lo único que impide que una cuenta lea el diario de otra son las políticas RLS
+   de `sql/esquema.sql`. La clave de la app es pública. Al tocar nada de la nube,
+   volver a probar el aislamiento con dos cuentas de verdad, no darlo por bueno.
+10. Las cuentas se crean a mano desde el panel con Auto Confirm. El registro
+   público está cerrado y el plan gratis casi no manda correos.
+11. Al terminar, actualizar `ESTADO.md`.

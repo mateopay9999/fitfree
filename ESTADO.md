@@ -79,6 +79,46 @@ que comprobar en el móvil, con la app ya en GitHub Pages, que se instala y abre
 9. Los campos de contraseña salían sin estilo: el CSS daba formato a los inputs por tipo
    y `password` no estaba en la lista.
 
+## Cuentas y nube (10-12-2026)
+
+Proyecto Supabase `fitfree` (`vuthqfxztxyevqhiggcn`), región Europa, plan gratis.
+Una fila por persona en `public.datos` con su estado entero en JSON.
+
+**Cómo se dan de alta.** Panel → Authentication → Users → Add user, marcando
+**Auto Confirm User**. El registro público está CERRADO a propósito. Motivo
+práctico además del de seguridad: el plan gratis agota el límite de correos al
+segundo envío, así que cualquier flujo que dependa de mandar emails no funciona.
+
+**Qué se verificó, con dos cuentas reales (luego borradas):**
+
+| Prueba | Resultado |
+|---|---|
+| A guarda lo suyo | OK |
+| A escribe en la fila de B | bloqueado, 42501 |
+| B pide la tabla entera | 0 filas |
+| B pide la fila de A por id | 0 filas |
+| ¿se filtra el secreto de A? | no |
+| B borra la fila de A | no borra nada |
+| Sin sesión: leer | vacío |
+| Sin sesión: escribir | bloqueado |
+| Sin sesión, API REST a pelo | `[]` |
+| Registrarse desde fuera | `signup_disabled` |
+
+**Fallo gordo que se encontró y arregló antes de publicar.** Si entrabas primero
+en el ordenador (vacío) se subía un estado vacío; luego, al entrar en el móvil
+—con datos pero sin haber sincronizado nunca— su marca vacía hacía que "lo local
+no ha cambiado" fuera verdadero y se bajaba lo de la nube encima, borrando el
+diario. Ahora un dispositivo que estrena sincronización pero ya tiene datos
+propios cuenta como cambiado, y eso lleva al camino de conflicto, que pregunta.
+
+**Conflictos:** gana el último que escribe, por hora del SERVIDOR (trigger en la
+tabla), no por el reloj del móvil. Si los dos lados cambiaron, se guarda copia
+de lo local en `fitfree.copia-conflicto` y se pregunta.
+
+**Al cerrar sesión se borran los datos de ese dispositivo**, y también si entra
+una cuenta distinta a la última. Sin eso, el siguiente en coger el móvil vería
+el diario del anterior o se lo subiría a su cuenta.
+
 ## Publicada
 
 **https://mateopay9999.github.io/fitfree/** — repo público `mateopay9999/fitfree`,
