@@ -79,16 +79,22 @@ que comprobar en el móvil, con la app ya en GitHub Pages, que se instala y abre
 9. Los campos de contraseña salían sin estilo: el CSS daba formato a los inputs por tipo
    y `password` no estaba en la lista.
 
+## Publicada
+
+**https://mateopay9999.github.io/fitfree/** — repo público `mateopay9999/fitfree`,
+Pages desde `master` / raíz.
+
+Verificado sobre la URL real (10-12-2026): los 8 archivos clave se sirven con su tipo
+correcto · **service worker registrado**, scope `/fitfree/`, caché `fitfree-v3` con 20
+archivos · el manifest resuelve bien las rutas relativas bajo el subdirectorio · contexto
+seguro con `crypto.subtle`, así que la contraseña usa PBKDF2 y no el respaldo flojo.
+
+Esto cierra la duda que quedaba: el fallo del service worker era del navegador de pruebas.
+
+Ojo: los datos NO se sincronizan entre dispositivos ni entre direcciones. `localhost:8010`,
+`192.168.1.9:8010` y `mateopay9999.github.io/fitfree/` son tres almacenes distintos.
+
 ## Pendiente inmediato
-
-**Subirla a GitHub Pages.** El repo está listo (rutas relativas, `.nojekyll`, manifest con
-`start_url` relativo). Falta lo que depende de la cuenta de Mateo: pegar la llave SSH en
-GitHub, crear el repo `fitfree` **público** y decir el usuario. Después:
-`git remote add origin git@github.com:USUARIO/fitfree.git` · `git push -u origin master` ·
-Settings → Pages → Deploy from branch → `master` / root.
-
-Ojo: los datos NO se sincronizan entre el móvil y el Mac. Cada dirección (`localhost:8010`,
-`192.168.1.9:8010`, `usuario.github.io/fitfree/`) es un almacén distinto.
 
 **Imágenes de los ejercicios.** El hueco ya está en el modo guiado (`info.imagen` →
 `iconos/ejercicios/…`), pero faltan las imágenes. La vía legal es
