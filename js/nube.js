@@ -122,6 +122,16 @@ export async function salir() {
   localStorage.removeItem(MARCA);
 }
 
+/** ¿Hay algo escrito de verdad en este dispositivo, o está recién instalado? */
+function hayDatosPropios() {
+  return !!(estado.perfil
+    || (estado.dias && Object.keys(estado.dias).length)
+    || (estado.entrenos && estado.entrenos.length)
+    || (estado.cardio && estado.cardio.length)
+    || (estado.pesos && estado.pesos.length)
+    || (estado.medidas && estado.medidas.length));
+}
+
 /* --------------------------------------------------------------- Sincronizar */
 
 let sincronizando = false;
@@ -161,7 +171,17 @@ export async function sincronizar() {
     }
 
     const remotoCambio = fila.actualizado !== m.remotoEn;
-    const localCambio = !!m.sucio;
+
+    /* Ojo con la primera sincronización de un dispositivo.
+     *
+     * Si este móvil nunca ha sincronizado pero ya tiene un diario dentro, NO se
+     * puede dar por bueno lo de la nube sin más: se borraría todo lo de aquí.
+     * Pasa en cuanto entras primero en el ordenador (vacío) y luego en el móvil
+     * (lleno). Así que un dispositivo estrenado con datos propios cuenta como
+     * cambiado, y eso lleva la situación al camino de conflicto, donde se
+     * pregunta en vez de pisar nada. */
+    const estrenando = !m.remotoEn;
+    const localCambio = !!m.sucio || (estrenando && hayDatosPropios());
 
     if (!remotoCambio && !localCambio) return { hecho: 'nada-que-hacer' };
 
