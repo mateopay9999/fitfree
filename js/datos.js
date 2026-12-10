@@ -74,18 +74,52 @@ function estructura(d) {
 
 export const estado = cargar();
 
+/* Quien quiera enterarse de que los datos han cambiado (p. ej. la nube, para
+ * subirlos) se apunta aquí. datos.js no sabe nada de quién escucha. */
+const oyentes = [];
+export function cuandoCambie(fn) { oyentes.push(fn); }
+
+function escribir() {
+  try {
+    localStorage.setItem(CLAVE, JSON.stringify(estado));
+  } catch (e) {
+    console.error('No se pudo guardar:', e);
+    alert('No se pudieron guardar los cambios. Puede que el almacenamiento del navegador esté lleno.\n\nExporta tus datos desde Más → Exportar.');
+    return;
+  }
+  oyentes.forEach((fn) => { try { fn(); } catch (e) { console.error(e); } });
+}
+
 let pendiente = null;
 export function guardar() {
   // Agrupamos las escrituras: si cambian diez cosas seguidas, se guarda una vez.
   if (pendiente) clearTimeout(pendiente);
-  pendiente = setTimeout(() => {
-    try {
-      localStorage.setItem(CLAVE, JSON.stringify(estado));
-    } catch (e) {
-      console.error('No se pudo guardar:', e);
-      alert('No se pudieron guardar los cambios. Puede que el almacenamiento del navegador esté lleno.\n\nExporta tus datos desde Más → Exportar.');
-    }
-  }, 120);
+  pendiente = setTimeout(escribir, 120);
+}
+
+/** Guarda ya, sin esperar. Para antes de cerrar o antes de sincronizar. */
+export function guardarYa() {
+  if (pendiente) { clearTimeout(pendiente); pendiente = null; }
+  escribir();
+}
+
+/** Sustituye TODO el estado (lo usa la nube al bajar datos más nuevos).
+ *  No avisa a los oyentes: lo que acaba de llegar de la nube no hay que
+ *  volver a subirlo. */
+export function reemplazar(nuevo) {
+  const fusion = Object.assign({}, INICIAL, nuevo || {});
+  fusion.ajustes = Object.assign({}, INICIAL.ajustes, (nuevo && nuevo.ajustes) || {});
+  const limpio = estructura(fusion);
+
+  Object.keys(estado).forEach((k) => { delete estado[k]; });
+  Object.assign(estado, limpio);
+
+  if (pendiente) { clearTimeout(pendiente); pendiente = null; }
+  try {
+    localStorage.setItem(CLAVE, JSON.stringify(estado));
+  } catch (e) {
+    console.error('No se pudo guardar lo que vino de la nube:', e);
+  }
 }
 
 /* ------------------------------------------------------------------ Fechas */
