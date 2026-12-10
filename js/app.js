@@ -1,9 +1,11 @@
 /* Arranque y navegación de FitFree. */
 
 import { estado, hoyISO } from './datos.js';
-import { el, vaciar, cerrarHoja } from './ui.js';
+import { el, vaciar, cerrarHoja, abrirHoja, avisar } from './ui.js';
 import { ruta, alCambiar, refrescar } from './nav.js';
 import * as bloqueo from './bloqueo.js';
+import * as nube from './nube.js';
+import * as login from './login.js';
 
 import * as onboarding from './vistas/onboarding.js';
 import * as hoy from './vistas/hoy.js';
@@ -63,7 +65,34 @@ function pintarCabecera() {
 
 /* --------------------------------------------------------------- Pintado */
 
+/* Estado de la puerta de entrada:
+ *   'comprobando'  · mirando si hay sesión (un instante al arrancar)
+ *   'entrar'       · hay que iniciar sesión
+ *   'sin-conexion' · hay nube pero no hay internet y nunca se entró aquí
+ *   'abierta'      · adelante
+ * Sin nube configurada siempre está 'abierta', como ha sido siempre. */
+let puerta = nube.hayNube() ? 'comprobando' : 'abierta';
+
+function tapar(contenido) {
+  document.body.classList.add('bloqueado');
+  vaciar(document.getElementById('cabecera-acciones'));
+  vaciar(document.getElementById('nav'));
+  vaciar(document.getElementById('app')).appendChild(contenido);
+}
+
 function pintar() {
+  if (puerta === 'comprobando') return;
+
+  if (puerta === 'entrar') {
+    tapar(login.pantalla(() => { puerta = 'abierta'; pintar(); arrancarSync(); }));
+    return;
+  }
+
+  if (puerta === 'sin-conexion') {
+    tapar(login.sinConexion(() => { puerta = 'comprobando'; abrirPuerta(); }));
+    return;
+  }
+
   const app = vaciar(document.getElementById('app'));
 
   /* Si hay contraseña y aún no se ha escrito, aquí se para todo. */
@@ -114,11 +143,70 @@ window.addEventListener('hashchange', () => {
 
 alCambiar(pintar);
 
+/* ------------------------------------------------------- Puerta y nube */
+
+/** ¿Se ha entrado alguna vez en este dispositivo? Supabase deja aquí la sesión.
+ *  Sirve para no dejar a nadie fuera de su propia app por estar sin cobertura. */
+function huboSesion() {
+  try { return !!localStorage.getItem('fitfree.sesion'); } catch (e) { return false; }
+}
+
+async function abrirPuerta() {
+  if (!nube.hayNube()) { puerta = 'abierta'; pintar(); return; }
+
+  try {
+    puerta = (await nube.sesion()) ? 'abierta' : 'entrar';
+  } catch (e) {
+    // No se pudo ni cargar la librería: casi siempre, sin internet.
+    // Si ya se entró aquí antes, se pasa y se trabaja en local.
+    console.warn('No se pudo comprobar la sesión:', e && e.message);
+    puerta = huboSesion() ? 'abierta' : 'sin-conexion';
+  }
+
+  pintar();
+  if (puerta === 'abierta') arrancarSync();
+}
+
+let syncArrancado = false;
+function arrancarSync() {
+  if (syncArrancado || !nube.hayNube()) return;
+  syncArrancado = true;
+
+  nube.arrancar((r) => {
+    if (!r) return;
+    if (r.hecho === 'bajado') { refrescar(); avisar('Datos actualizados desde la nube'); }
+    if (r.hecho === 'conflicto') resolverConflicto(r);
+  });
+}
+
+/* Los dos lados cambiaron desde la última sincronización. No se pisa nada sin
+ * preguntar; la copia de lo que hay aquí ya está guardada por si acaso. */
+let resolviendo = false;
+function resolverConflicto(c) {
+  if (resolviendo) return;
+  resolviendo = true;
+
+  const elegir = (cual) => {
+    cerrarHoja();
+    nube.resolver(cual, c)
+      .then(() => { resolviendo = false; refrescar(); avisar('Listo'); })
+      .catch((e) => { resolviendo = false; console.error(e); avisar('No se pudo resolver'); });
+  };
+
+  abrirHoja('Hay cambios en dos sitios', el('div', null, [
+    el('p', { texto: 'Has apuntado cosas en este dispositivo y en otro desde la última vez que se sincronizaron, así que hay que quedarse con una de las dos versiones.' }),
+    el('p', { class: 'ayuda', texto: 'Se ha guardado una copia de la versión de este dispositivo por si eliges mal.' }),
+    el('button', { class: 'btn ancho', onclick: () => elegir('remoto') }, 'Quedarme con la de la nube'),
+    el('button', { class: 'btn secundario ancho', onclick: () => elegir('local') }, 'Quedarme con la de este dispositivo')
+  ]));
+}
+
 /* --------------------------------------------------------------- Arranque */
 
 mas.aplicarTema();
 leerRuta();
 pintar();
+abrirPuerta();
 
 /* Service worker: hace que la app funcione sin internet y se pueda instalar. */
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {

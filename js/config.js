@@ -15,8 +15,8 @@
  * cuentas y sin nube.
  */
 
-export const SUPABASE_URL = '';
-export const SUPABASE_ANON_KEY = '';
+export const SUPABASE_URL = 'https://vuthqfxztxyevqhiggcn.supabase.co';
+export const SUPABASE_ANON_KEY = 'sb_publishable_8KR5aqshLnvs2MyxQNv9wQ_qeizH-PW';
 
 export function hayNube() {
   return !!(SUPABASE_URL && SUPABASE_ANON_KEY);

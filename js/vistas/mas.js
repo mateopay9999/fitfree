@@ -1,10 +1,11 @@
 /* Más: perfil, objetivos, tema, copia de seguridad. */
 
 import { estado, guardar, exportarJSON, importarJSON, borrarTodo, pesoActual, hoyISO } from '../datos.js';
-import { el, avisar, abrirHoja, cerrarHoja, confirmar, num } from '../ui.js';
+import { el, vaciar, avisar, abrirHoja, cerrarHoja, confirmar, num } from '../ui.js';
 import { ACTIVIDADES, METAS, calcularPlan } from '../calculos.js';
 import { refrescar } from '../nav.js';
 import * as bloqueo from '../bloqueo.js';
+import * as nube from '../nube.js';
 
 export function vista() {
   const c = el('div');
@@ -44,6 +45,54 @@ export function vista() {
       (v) => { estado.ajustes.devolverKcalEjercicio = v; guardar(); refrescar(); }
     )
   ]));
+
+  /* Cuenta y sincronización */
+  if (nube.hayNube()) {
+    c.appendChild(el('div', { class: 'seccion' }, [el('h2', { texto: 'Tu cuenta' })]));
+
+    const caja = el('div', { class: 'tarjeta' }, [
+      el('p', { class: 'ayuda', texto: 'Cargando…' })
+    ]);
+    c.appendChild(caja);
+
+    nube.usuario().then((u) => {
+      vaciar(caja);
+      if (!u) {
+        caja.appendChild(el('p', { class: 'ayuda', texto: 'No has entrado con ninguna cuenta.' }));
+        return;
+      }
+      caja.appendChild(linea('Cuenta', u.email || '—'));
+      caja.appendChild(el('p', { class: 'ayuda', texto: 'Tus datos se guardan en este dispositivo y se copian a la nube, así los tienes igual en el móvil y en el ordenador.' }));
+
+      caja.appendChild(el('button', {
+        class: 'btn secundario ancho',
+        onclick: (ev) => {
+          const b = ev.currentTarget;
+          b.disabled = true; b.textContent = 'Sincronizando…';
+          nube.sincronizar()
+            .then((r) => { avisar(r && r.hecho === 'nada-que-hacer' ? 'Ya estaba al día' : 'Sincronizado'); refrescar(); })
+            .catch(() => { avisar('No se pudo sincronizar'); b.disabled = false; b.textContent = 'Sincronizar ahora'; });
+        }
+      }, 'Sincronizar ahora'));
+
+      caja.appendChild(el('button', {
+        class: 'btn peligro ancho',
+        onclick: () => confirmar(
+          'Cerrar sesión',
+          'Se subirá lo que quede pendiente y luego se borrarán los datos de ESTE dispositivo. Siguen en la nube: vuelven al entrar otra vez.',
+          'Cerrar sesión',
+          () => {
+            nube.salir()
+              .then(() => location.reload())
+              .catch((e) => { console.error(e); avisar('No se pudo cerrar sesión'); });
+          }
+        )
+      }, 'Cerrar sesión'));
+    }).catch(() => {
+      vaciar(caja);
+      caja.appendChild(el('p', { class: 'ayuda', texto: 'Sin conexión. FitFree sigue funcionando con los datos de este dispositivo.' }));
+    });
+  }
 
   /* Bloqueo */
   c.appendChild(el('div', { class: 'seccion' }, [el('h2', { texto: 'Contraseña' })]));
