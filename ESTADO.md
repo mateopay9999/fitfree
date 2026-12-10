@@ -1,6 +1,8 @@
-# ESTADO — MateoFit
+# ESTADO — FitFree
 
-**Última sesión: 2026-08-05.** La app funciona y se puede usar a diario.
+**Última sesión: 2026-12-10.** La app funciona y se puede usar a diario.
+
+La app se llamaba MateoFit; ahora se llama **FitFree**.
 
 ---
 
@@ -31,6 +33,10 @@
   medidas corporales, calorías por día contra el objetivo, resumen semanal.
 - **Ajustes**: tema claro/oscuro/automático, editar perfil (recalcula), objetivos a mano.
 - **Copia de seguridad**: exportar JSON, exportar diario en CSV, importar JSON, borrar todo.
+- **Contraseña al abrir** (opcional, en Más → Contraseña). Guarda una huella PBKDF2-SHA256
+  de 150 000 iteraciones, nunca la contraseña. Tapa la app; **no cifra los datos**, que
+  siguen en claro en el navegador. Es un pestillo, no una caja fuerte: el código es público.
+  Se desbloquea una vez por sesión (`sessionStorage`), con botón «Bloquear ahora».
 - **PWA**: se instala en el móvil y abre sin internet (30 archivos cacheados).
 
 Las calorías de ejercicio **no** se suman a lo que puedes comer (se puede activar en Más,
@@ -41,7 +47,18 @@ con su aviso).
 Onboarding completo · cálculo comprobado a mano (basal 1758, gasto 2724, ajuste −550) ·
 frase → 5 alimentos → el anillo pasa a 576 kcal · entreno Push con 4 series → 2033 kg de
 volumen y records correctos · gráfica de peso con media móvil · las 5 pantallas sin errores ·
-modo oscuro y móvil · service worker registrado.
+modo oscuro y móvil.
+
+Del bloqueo (10-12-2026): rechaza contraseñas de menos de 4 caracteres y las que no
+coinciden · guarda método `pbkdf2` con 150 000 iteraciones y **no** guarda el texto de la
+contraseña · al abrir de cero sale la pantalla de bloqueo y desaparece la navegación ·
+contraseña incorrecta → «Esa no es», sigue bloqueada · correcta → entra (con clic y con
+Intro) · «Bloquear ahora» vuelve a pedirla · «Quitar la contraseña» la borra · se ve bien
+en móvil 375×812 y en modo oscuro.
+
+**Sin verificar:** el service worker. En el navegador de pruebas falla incluso un service
+worker de una sola línea, así que es una limitación de ese navegador, no del código. Hay
+que comprobar en el móvil, con la app ya en GitHub Pages, que se instala y abre sin datos.
 
 ## Fallos que se encontraron y se arreglaron
 
@@ -55,8 +72,23 @@ modo oscuro y móvil · service worker registrado.
    a mano en `cargar()`. Ojo con esto al añadir cualquier ajuste nuevo.
 7. El servidor mandaba cabeceras de caché flojas y el navegador seguía ejecutando código
    viejo. Ahora manda `no-store, no-cache` e ignora `If-Modified-Since`.
+8. Ese mismo `no-store` impedía registrar el service worker: WebKit se niega a registrar
+   uno cuyo script venga con `no-store`. Ahora `sw.js` es la excepción y va con `no-cache`.
+   De paso el servidor pasó a HTTP/1.1 y a `ThreadingHTTPServer` (con 1.1 el navegador
+   reutiliza la conexión, y un servidor de un solo hilo se quedaba colgado).
+9. Los campos de contraseña salían sin estilo: el CSS daba formato a los inputs por tipo
+   y `password` no estaba en la lista.
 
 ## Pendiente inmediato
+
+**Subirla a GitHub Pages.** El repo está listo (rutas relativas, `.nojekyll`, manifest con
+`start_url` relativo). Falta lo que depende de la cuenta de Mateo: pegar la llave SSH en
+GitHub, crear el repo `fitfree` **público** y decir el usuario. Después:
+`git remote add origin git@github.com:USUARIO/fitfree.git` · `git push -u origin master` ·
+Settings → Pages → Deploy from branch → `master` / root.
+
+Ojo: los datos NO se sincronizan entre el móvil y el Mac. Cada dirección (`localhost:8010`,
+`192.168.1.9:8010`, `usuario.github.io/fitfree/`) es un almacén distinto.
 
 **Imágenes de los ejercicios.** El hueco ya está en el modo guiado (`info.imagen` →
 `iconos/ejercicios/…`), pero faltan las imágenes. La vía legal es

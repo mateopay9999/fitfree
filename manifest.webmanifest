@@ -1,6 +1,6 @@
 {
-  "name": "MateoFit",
-  "short_name": "MateoFit",
+  "name": "FitFree",
+  "short_name": "FitFree",
   "description": "Nutrición y entrenamiento, sin cuentas y sin conexión.",
   "start_url": "./",
   "scope": "./",

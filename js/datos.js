@@ -1,11 +1,12 @@
-/* Almacén de datos de MateoFit.
+/* Almacén de datos de FitFree.
  *
  * Todo vive en el navegador (localStorage). No hay servidor, ni cuentas, ni nube.
  * Ventaja: es gratis, es instantáneo y funciona sin internet.
  * Precio: los datos viven en ESTE navegador → por eso existe "Exportar" en Más.
  */
 
-const CLAVE = 'mateofit.v1';
+const CLAVE = 'fitfree.v1';
+const CLAVE_VIEJA = 'mateofit.v1';   // la app se llamaba MateoFit; ver leerCrudo()
 
 const INICIAL = {
   version: 1,
@@ -31,9 +32,24 @@ export const COMIDAS = [
   { id: 'snacks', nombre: 'Snacks' }
 ];
 
+/* Al renombrar la app cambió la clave de localStorage. Si alguien tiene datos
+ * guardados con el nombre viejo, los traemos a la clave nueva una sola vez.
+ * Los dejamos también en la vieja: si algo saliera mal, siguen ahí. */
+function leerCrudo() {
+  const nuevo = localStorage.getItem(CLAVE);
+  if (nuevo) return nuevo;
+
+  const viejo = localStorage.getItem(CLAVE_VIEJA);
+  if (viejo) {
+    try { localStorage.setItem(CLAVE, viejo); } catch (e) { /* sin espacio: da igual, lo leemos igual */ }
+    return viejo;
+  }
+  return null;
+}
+
 function cargar() {
   try {
-    const crudo = localStorage.getItem(CLAVE);
+    const crudo = leerCrudo();
     if (!crudo) return estructura(INICIAL);
     const datos = JSON.parse(crudo);
 
@@ -214,8 +230,8 @@ export function exportarJSON() {
 
 export function importarJSON(texto) {
   const datos = JSON.parse(texto);
-  if (typeof datos !== 'object' || datos === null) throw new Error('El archivo no contiene datos de MateoFit.');
-  if (!('dias' in datos) && !('perfil' in datos)) throw new Error('El archivo no parece un respaldo de MateoFit.');
+  if (typeof datos !== 'object' || datos === null) throw new Error('El archivo no contiene datos de FitFree.');
+  if (!('dias' in datos) && !('perfil' in datos)) throw new Error('El archivo no parece un respaldo de FitFree.');
   const limpio = Object.assign({}, INICIAL, datos);
   Object.keys(limpio).forEach((k) => { estado[k] = limpio[k]; });
   guardar();

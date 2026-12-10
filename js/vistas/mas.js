@@ -4,6 +4,7 @@ import { estado, guardar, exportarJSON, importarJSON, borrarTodo, pesoActual, ho
 import { el, avisar, abrirHoja, cerrarHoja, confirmar, num } from '../ui.js';
 import { ACTIVIDADES, METAS, calcularPlan } from '../calculos.js';
 import { refrescar } from '../nav.js';
+import * as bloqueo from '../bloqueo.js';
 
 export function vista() {
   const c = el('div');
@@ -44,6 +45,33 @@ export function vista() {
     )
   ]));
 
+  /* Bloqueo */
+  c.appendChild(el('div', { class: 'seccion' }, [el('h2', { texto: 'Contraseña' })]));
+
+  const hay = bloqueo.hayContrasena();
+  const filas = [
+    linea('Estado', hay ? 'Puesta' : 'Sin contraseña'),
+    el('p', { class: 'ayuda', texto: hay
+      ? 'FitFree te pedirá la contraseña cada vez que la abras.'
+      : 'Puedes pedir una contraseña al abrir la app, para que nadie que coja tu móvil vea tu diario.' }),
+    el('button', {
+      class: 'btn secundario ancho',
+      onclick: () => { abrirHoja(hay ? 'Cambiar contraseña' : 'Poner contraseña',
+        bloqueo.formulario(() => { cerrarHoja(); refrescar(); })); }
+    }, hay ? 'Cambiar o quitar' : 'Poner contraseña')
+  ];
+
+  if (hay) {
+    filas.push(el('button', {
+      class: 'btn secundario ancho',
+      onclick: () => { bloqueo.bloquear(); refrescar(); }
+    }, 'Bloquear ahora'));
+  }
+
+  filas.push(el('p', { class: 'ayuda', texto: 'Qué protege y qué no: tapa la app, pero no cifra tus datos, que siguen guardados en claro en este navegador. Y el código de FitFree es público, así que no es seguridad de verdad. Para eso haría falta un servidor con cuentas.' }));
+
+  c.appendChild(el('div', { class: 'tarjeta' }, filas));
+
   /* Datos */
   c.appendChild(el('div', { class: 'seccion' }, [el('h2', { texto: 'Tus datos' })]));
 
@@ -81,11 +109,11 @@ export function vista() {
   /* Aviso */
   c.appendChild(el('div', { class: 'tarjeta', style: 'margin-top:22px' }, [
     el('h3', { texto: 'Un recordatorio importante' }),
-    el('p', { class: 'ayuda', texto: 'MateoFit calcula estimaciones a partir de fórmulas generales. No sabe nada de tu historial médico, tu analítica ni tu metabolismo real. No sustituye a un médico ni a un dietista-nutricionista, y no debe usarse para tratar ninguna condición de salud.' }),
+    el('p', { class: 'ayuda', texto: 'FitFree calcula estimaciones a partir de fórmulas generales. No sabe nada de tu historial médico, tu analítica ni tu metabolismo real. No sustituye a un médico ni a un dietista-nutricionista, y no debe usarse para tratar ninguna condición de salud.' }),
     el('p', { class: 'ayuda', texto: 'Si notas que contar calorías te está generando ansiedad o una relación difícil con la comida, para y habla con un profesional. La app es una herramienta, no un juez.' })
   ]));
 
-  c.appendChild(el('p', { class: 'ayuda', style: 'text-align:center;margin-top:20px', texto: 'MateoFit · funciona sin conexión · tus datos no salen de aquí' }));
+  c.appendChild(el('p', { class: 'ayuda', style: 'text-align:center;margin-top:20px', texto: 'FitFree · funciona sin conexión · tus datos no salen de aquí' }));
 
   return c;
 }
@@ -277,7 +305,7 @@ function descargar(nombre, contenido, tipo) {
 }
 
 function exportar() {
-  descargar('mateofit-' + hoyISO() + '.json', exportarJSON(), 'application/json');
+  descargar('fitfree-' + hoyISO() + '.json', exportarJSON(), 'application/json');
   avisar('Copia descargada');
 }
 
@@ -297,7 +325,7 @@ function exportarCSV() {
     const s = String(v);
     return s.indexOf(';') !== -1 || s.indexOf('"') !== -1 ? '"' + s.replace(/"/g, '""') + '"' : s;
   }).join(';')).join('\n');
-  descargar('mateofit-diario-' + hoyISO() + '.csv', '﻿' + csv, 'text/csv;charset=utf-8');
+  descargar('fitfree-diario-' + hoyISO() + '.csv', '﻿' + csv, 'text/csv;charset=utf-8');
   avisar('Diario descargado');
 }
 

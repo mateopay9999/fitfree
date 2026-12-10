@@ -15,7 +15,7 @@ export function vista() {
   const c = el('div');
   c.appendChild(el('div', { class: 'seccion' }, [
     el('div', null, [
-      el('h1', { texto: paso === 3 ? 'Tu plan' : 'Bienvenido a MateoFit' }),
+      el('h1', { texto: paso === 3 ? 'Tu plan' : 'Bienvenido a FitFree' }),
       el('p', { class: 'sub', texto: 'Paso ' + paso + ' de 3' })
     ])
   ]));

@@ -1,4 +1,4 @@
-/* Cálculos de MateoFit.
+/* Cálculos de FitFree.
  *
  * Funciones puras: entran números, salen números. No tocan la pantalla ni los
  * datos guardados. Así son fáciles de comprobar y siempre dan el mismo resultado.

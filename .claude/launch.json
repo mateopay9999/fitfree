@@ -2,7 +2,7 @@
   "version": "0.0.1",
   "configurations": [
     {
-      "name": "mateofit",
+      "name": "fitfree",
       "runtimeExecutable": "python3",
       "runtimeArgs": ["servidor.py"],
       "port": 8010

@@ -3,7 +3,7 @@
  * Sube el número de CACHE cada vez que cambies archivos, así el navegador
  * se entera de que hay versión nueva. */
 
-const CACHE = 'mateofit-v2';
+const CACHE = 'fitfree-v3';
 
 const ARCHIVOS = [
   './',
@@ -14,6 +14,7 @@ const ARCHIVOS = [
   'js/calculos.js',
   'js/ui.js',
   'js/nav.js',
+  'js/bloqueo.js',
   'js/alimentos.js',
   'js/ejercicios.js',
   'js/parser.js',

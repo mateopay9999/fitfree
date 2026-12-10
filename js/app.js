@@ -1,8 +1,9 @@
-/* Arranque y navegación de MateoFit. */
+/* Arranque y navegación de FitFree. */
 
 import { estado, hoyISO } from './datos.js';
 import { el, vaciar, cerrarHoja } from './ui.js';
 import { ruta, alCambiar, refrescar } from './nav.js';
+import * as bloqueo from './bloqueo.js';
 
 import * as onboarding from './vistas/onboarding.js';
 import * as hoy from './vistas/hoy.js';
@@ -64,6 +65,16 @@ function pintarCabecera() {
 
 function pintar() {
   const app = vaciar(document.getElementById('app'));
+
+  /* Si hay contraseña y aún no se ha escrito, aquí se para todo. */
+  if (!bloqueo.desbloqueado()) {
+    document.body.classList.add('bloqueado');
+    vaciar(document.getElementById('cabecera-acciones'));
+    vaciar(document.getElementById('nav'));
+    app.appendChild(bloqueo.pantalla(pintar));
+    return;
+  }
+  document.body.classList.remove('bloqueado');
 
   if (!estado.perfil || !estado.objetivos) {
     app.appendChild(onboarding.vista());

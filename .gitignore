@@ -6,5 +6,10 @@ __pycache__/
 *.py[cod]
 
 # Copias de seguridad exportadas (son datos personales)
+fitfree-*.json
 mateofit-*.json
+fitfree-diario-*.csv
 mateofit-diario-*.csv
+
+# Ajustes locales de Claude Code (de esta máquina, no del proyecto)
+.claude/settings.local.json

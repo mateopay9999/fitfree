@@ -1,4 +1,4 @@
-# CLAUDE.md — MateoFit
+# CLAUDE.md — FitFree
 
 > Léeme al empezar cada sesión. Después lee `ESTADO.md`, que dice qué falta.
 
@@ -18,11 +18,11 @@ Producto original: no copia código, marca, textos ni datos de ninguna app comer
 ## Arrancar
 
 ```bash
-cd ~/Desktop/mateofit
+cd ~/Desktop/fitfree
 python3 servidor.py      # http://localhost:8010
 ```
 
-O doble clic en `Abrir MateoFit.command`.
+O doble clic en `Abrir FitFree.command`.
 (El puerto 8010 es a propósito: el 8000 lo usa Ruta 180.)
 
 ## Comprobar antes de cerrar sesión
@@ -62,4 +62,8 @@ sw.js               service worker (offline + instalable)
    nunca debe reescribir el diario de ayer.
 6. Todo lo que calcula la app son **estimaciones**. Etiquetarlo así. Nunca lenguaje de
    culpa, nunca castigo por romper una racha, nunca consejo médico.
-7. Al terminar, actualizar `ESTADO.md`.
+7. El bloqueo por contraseña NO es seguridad real: el código es público y los datos están
+   en claro. Describirlo siempre así, sin prometer de más.
+8. `sw.js` no puede servirse con `Cache-Control: no-store` o Safari no lo registra, y sin
+   service worker la app ni se instala ni funciona sin conexión. Ver `servidor.py`.
+9. Al terminar, actualizar `ESTADO.md`.
