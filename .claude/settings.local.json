@@ -1,0 +1,9 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python3 servidor.py)",
+      "Bash(curl -s -o /dev/null -m 4 -w \"desde el propio Mac: HTTP %{http_code}\\\\n\" http://localhost:8010/)",
+      "Bash(curl -s -o /dev/null -m 4 -w \"desde la red \\(lo que verá el móvil\\): HTTP %{http_code}\\\\n\" http://192.168.1.9:8010/)"
+    ]
+  }
+}
