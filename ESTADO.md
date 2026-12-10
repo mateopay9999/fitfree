@@ -121,18 +121,36 @@ el diario del anterior o se lo subiría a su cuenta.
 
 ## Publicada
 
-**https://mateopay9999.github.io/fitfree/** — repo público `mateopay9999/fitfree`,
-Pages desde `master` / raíz.
+**https://fitfreeapp.pages.dev** ← la buena, la que se reparte.
+Cloudflare Pages, proyecto `fitfreeapp`, conectado al repo `mateopay9999/fitfree`,
+rama `master`, sin compilación, sirviendo la raíz. Cada `git push` despliega solo.
+
+`https://mateopay9999.github.io/fitfree/` (GitHub Pages) sigue viva y se actualiza con
+los mismos push. Se deja como respaldo por si Cloudflare da problemas.
+
+El nombre exacto `fitfree.pages.dev` lo tiene otra cuenta de Cloudflare: ese espacio de
+nombres es global, no por cuenta. De ahí el `fitfreeapp`.
 
 Verificado sobre la URL real (10-12-2026): los 8 archivos clave se sirven con su tipo
-correcto · **service worker registrado**, scope `/fitfree/`, caché `fitfree-v3` con 20
-archivos · el manifest resuelve bien las rutas relativas bajo el subdirectorio · contexto
-seguro con `crypto.subtle`, así que la contraseña usa PBKDF2 y no el respaldo flojo.
+correcto · `<title>FitFree</title>` · caché `fitfree-v4` · `config.js` publicado lleva la
+URL y la clave pública correctas · la pantalla de entrada se pinta · contexto seguro con
+`crypto.subtle`, así que la contraseña local usa PBKDF2 y no el respaldo flojo · el
+circuito completo hasta Supabase responde desde el dominio nuevo (probado con una
+contraseña inválida a propósito: devuelve `Invalid login credentials`, que es la respuesta
+correcta e indica además que la cuenta existe y está confirmada).
 
-Esto cierra la duda que quedaba: el fallo del service worker era del navegador de pruebas.
+En GitHub Pages se verificó antes que el service worker se registra (scope `/fitfree/`,
+20 archivos), lo que cerró la duda que quedaba: el fallo del service worker era del
+navegador de pruebas, no del código.
 
-Ojo: los datos NO se sincronizan entre dispositivos ni entre direcciones. `localhost:8010`,
-`192.168.1.9:8010` y `mateopay9999.github.io/fitfree/` son tres almacenes distintos.
+**Al cambiar de dirección hay que tocar Supabase** (hecho): Authentication → URL
+Configuration. Site URL = `https://fitfreeapp.pages.dev`, y en Redirect URLs están las dos
+direcciones con `/**`. Sin eso, los enlaces de recuperar contraseña no vuelven a la app.
+
+Ojo: cada dirección es un almacén local distinto (`localhost:8010`, `192.168.1.9:8010`,
+GitHub Pages, Cloudflare). Eso ya no pierde datos porque la cuenta los sincroniza, pero
+la primera vez que entres en una dirección nueva la app arranca vacía hasta que baja lo
+de tu cuenta.
 
 ## Pendiente inmediato
 

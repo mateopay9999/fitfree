@@ -19,22 +19,26 @@ python3 servidor.py     # http://localhost:8010
 
 ## Instalarla en el móvil
 
-**Lo normal: desde GitHub Pages.** Abre `https://USUARIO.github.io/fitfree/` en el móvil y
-añádela a la pantalla de inicio. Funciona siempre, sin el Mac encendido.
+**Lo normal:** abre **https://fitfreeapp.pages.dev** en el móvil, entra con tu cuenta y
+añádela a la pantalla de inicio (Safari: Compartir → *Añadir a pantalla de inicio*;
+Chrome: menú → *Instalar aplicación*). Funciona siempre, sin el Mac encendido.
+
+También sigue viva `https://mateopay9999.github.io/fitfree/`, la dirección anterior, como
+respaldo. Las dos salen del mismo repositorio y se actualizan a la vez.
 
 **Sin publicar nada**, por la wifi de casa:
 
 1. Con el Mac y el móvil en la misma wifi, mira la IP del Mac
    (Ajustes → Red, algo como `192.168.1.40`).
 2. En el móvil abre `http://192.168.1.40:8010`.
-3. Safari: Compartir → *Añadir a pantalla de inicio*. Chrome: menú → *Instalar aplicación*.
+3. Safari: Compartir → *Añadir a pantalla de inicio*.
 
 Necesita el Mac encendido y en la misma red.
 
-> **Cada dirección guarda sus propios datos.** `localhost:8010`, `192.168.1.40:8010` y
-> `usuario.github.io/fitfree/` son tres almacenes separados para el navegador: lo que
-> registres en uno no aparece en los otros. Elige una y quédate con ella; para mover datos,
-> **Más → Exportar copia** y luego importar.
+> **Cada dirección es un almacén distinto para el navegador.** Antes eso significaba
+> perder el diario al cambiar de dirección; ahora no, porque los datos están en tu cuenta
+> y bajan solos al entrar. Pero la primera vez que abras una dirección nueva verás la app
+> vacía hasta que termine de sincronizar.
 
 ## Contraseña
 
