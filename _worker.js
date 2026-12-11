@@ -1,4 +1,8 @@
-/* El cerebro del chat de FitFree. Se ejecuta en Cloudflare, NO en el móvil.
+/* El servidor de FitFree en Cloudflare.
+ *
+ * Casi todo lo que pide el navegador son archivos (index.html, el CSS, los
+ * módulos): eso lo sirve env.ASSETS, que es la carpeta publicada tal cual.
+ * La única dirección con lógica es /api/chat, el cerebro del chat.
  *
  * ¿Por qué aquí y no en la app? Porque una clave de IA puesta en la app sería
  * pública: cualquiera que abra el código del navegador la vería y podría gastar
@@ -21,7 +25,12 @@
  * Quién puede usarlo: solo quien tenga sesión abierta en FitFree. Se comprueba
  * el token contra Supabase antes de gastar nada. Sin esto, cualquiera que
  * encontrara la dirección podría consumir el saldo.
+ *
+ * Va en la raíz y se llama _worker.js a propósito: con la app publicada desde
+ * la raíz del repositorio, Cloudflare no llega a mirar la carpeta functions/.
  */
+
+const RUTA_CHAT = '/api/chat';
 
 /* Públicos a propósito (los mismos que js/config.js). Van aquí y no los manda
  * el móvil: si los mandara, cualquiera podría apuntar a otro Supabase suyo y
@@ -76,8 +85,11 @@ function json(cuerpo, estado, origen) {
 
 function origenValido(request) {
   const o = request.headers.get('Origin');
-  if (!o) return null;
-  return ORIGENES.indexOf(o) !== -1 ? o : false;
+  if (!o) return null;                      // misma página: el navegador no lo manda
+  if (ORIGENES.indexOf(o) !== -1) return o;
+  /* Las ramas de prueba de Cloudflare salen en rama.fitfreeapp.pages.dev. */
+  if (/^https:\/\/[a-z0-9-]+\.fitfreeapp\.pages\.dev$/.test(o)) return o;
+  return false;
 }
 
 /** ¿El token es de una cuenta de verdad de este FitFree? */
@@ -205,24 +217,15 @@ async function conCloudflare(env, sistema, mensajes) {
 
 /* ------------------------------------------------------------------- Entradas */
 
-export function onRequestOptions(context) {
-  const origen = origenValido(context.request);
-  if (origen === false) return new Response(null, { status: 403 });
-  return new Response(null, { status: 204, headers: cabeceras(origen || '*') });
-}
-
 /** Para comprobar desde fuera si el chat está montado, sin gastar nada. */
-export function onRequestGet(context) {
-  const env = context.env;
+function chatGet(request, env) {
   return json({
-    ia: !!env.ANTHROPIC_API_KEY ? 'claude' : (env.AI ? 'workers-ai' : 'ninguna'),
+    ia: env.ANTHROPIC_API_KEY ? 'claude' : (env.AI ? 'workers-ai' : 'ninguna'),
     listo: !!(env.ANTHROPIC_API_KEY || env.AI)
-  }, 200, origenValido(context.request) || null);
+  }, 200, origenValido(request) || null);
 }
 
-export async function onRequestPost(context) {
-  const { request, env } = context;
-
+async function chatPost(request, env) {
   const origen = origenValido(request);
   if (origen === false) return json({ error: 'origen-no-permitido' }, 403, null);
 
@@ -276,3 +279,26 @@ export async function onRequestPost(context) {
     return json({ error: 'ia-falló', mensaje: 'La IA no ha contestado. Vuelve a intentarlo.' }, 502, origen);
   }
 }
+
+/* --------------------------------------------------------------- La puerta */
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+
+    if (url.pathname === RUTA_CHAT) {
+      if (request.method === 'OPTIONS') {
+        const o = origenValido(request);
+        if (o === false) return new Response(null, { status: 403 });
+        return new Response(null, { status: 204, headers: cabeceras(o || '*') });
+      }
+      if (request.method === 'GET') return chatGet(request, env);
+      if (request.method === 'POST') return chatPost(request, env);
+      return json({ error: 'metodo-no-permitido' }, 405, origenValido(request) || null);
+    }
+
+    /* Todo lo demás es la app: archivos tal cual. Si esto fallara, no habría
+     * web, así que no se toca para nada más. */
+    return env.ASSETS.fetch(request);
+  }
+};
