@@ -3,7 +3,7 @@
  * Sube el número de CACHE cada vez que cambies archivos, así el navegador
  * se entera de que hay versión nueva. */
 
-const CACHE = 'fitfree-v4';
+const CACHE = 'fitfree-v5';
 
 const ARCHIVOS = [
   './',
@@ -20,6 +20,7 @@ const ARCHIVOS = [
   'js/config.js',
   'js/alimentos.js',
   'js/ejercicios.js',
+  'js/munecos.js',
   'js/parser.js',
   'js/vistas/onboarding.js',
   'js/vistas/hoy.js',

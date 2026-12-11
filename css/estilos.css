@@ -416,3 +416,62 @@ body.bloqueado #nav { display: none; }
   text-decoration: underline; cursor: pointer;
 }
 .btn-enlace:hover { color: var(--texto); }
+
+/* ---------------------------------------------------- Muñecos animados
+ *
+ * Dibujo original en SVG (js/munecos.js). Usa las variables del tema, así
+ * que funciona igual en claro y en oscuro sin tocar nada.
+ */
+
+.muneco {
+  width: 100%;
+  max-width: 148px;      /* el muñeco ilustra; lo que se usa son las series */
+  aspect-ratio: 120 / 132;
+  display: block;
+  margin: 0 auto;
+  background: var(--superficie-2);
+  border-radius: 12px;
+}
+
+.muneco-hueso {
+  stroke: var(--acento);
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.muneco-cabeza {
+  fill: var(--acento);
+}
+
+/* El lado que queda más lejos, para que se note la profundidad. */
+.muneco-lejos { opacity: 0.35; }
+
+.muneco-suelo {
+  stroke: var(--borde);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.muneco-mueble {
+  fill: var(--texto-2);
+  opacity: 0.5;
+}
+
+.muneco-barra {
+  stroke: var(--texto-2);
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
+.muneco-peso {
+  fill: var(--texto-2);
+}
+
+.muneco-pie {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 6px;
+}

@@ -8,6 +8,7 @@ import {
 } from '../ejercicios.js';
 import { estimar1RM, volumenEntreno, ACTIVIDADES_CARDIO, kcalCardio } from '../calculos.js';
 import { refrescar, ruta } from '../nav.js';
+import * as munecos from '../munecos.js';
 
 let cronoFin = null;
 let cronoNodo = null;
@@ -373,21 +374,27 @@ function pantallaGuiada(entreno) {
   return c;
 }
 
-/** Imagen del ejercicio, o un hueco honesto si todavía no la hay. */
+/** Muñeco animado haciendo el ejercicio, o un hueco honesto si no lo hay.
+ *
+ * El dibujo es original y vive en js/munecos.js. Es un esquema del movimiento,
+ * no una guía de técnica: eso está en el texto, y de verdad lo corrige alguien
+ * mirándote.
+ */
 function demostracion(info) {
-  if (info && info.imagen) {
-    return el('img', {
-      src: 'iconos/ejercicios/' + info.imagen,
-      alt: 'Demostración de ' + info.n,
-      loading: 'lazy',
-      style: 'width:100%;border-radius:12px;background:var(--superficie-2);aspect-ratio:4/3;object-fit:contain'
-    });
+  if (info && munecos.hayMuneco(info.id)) {
+    const caja = el('div');
+    caja.appendChild(munecos.muneco(info.id));
+    caja.appendChild(el('p', {
+      class: 'ayuda', style: 'margin:6px 0 0; text-align:center',
+      texto: 'Esquema del movimiento, no una guía de técnica.'
+    }));
+    return caja;
   }
   return el('div', {
     style: 'background:var(--superficie-2);border-radius:12px;padding:22px;text-align:center;color:var(--texto-2)'
   }, [
     el('div', { style: 'font-size:1.8rem', texto: '🏋️' }),
-    el('p', { class: 'ayuda', style: 'margin:6px 0 0', texto: 'Sin imagen todavía' })
+    el('p', { class: 'ayuda', style: 'margin:6px 0 0', texto: 'Sin dibujo todavía' })
   ]);
 }
 

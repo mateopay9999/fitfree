@@ -152,13 +152,35 @@ GitHub Pages, Cloudflare). Eso ya no pierde datos porque la cuenta los sincroniz
 la primera vez que entres en una dirección nueva la app arranca vacía hasta que baja lo
 de tu cuenta.
 
+## Muñecos animados (10-12-2026)
+
+`js/munecos.js`. Dibujo original en SVG hecho a mano, no se descarga nada: unos pocos KB,
+funciona sin conexión, usa las variables del tema (claro y oscuro) y se anima. Al ser obra
+propia no hay licencias que respetar, que era lo que bloqueaba la vía de wger.
+
+**Cómo funciona.** Cada movimiento son 2 o 3 posturas; el muñeco interpola entre ellas, con
+una curva suave, ida y vuelta. Una postura es cabeza, cuello, cadera, dos brazos de 3
+puntos y dos piernas de 4 (cadera, rodilla, tobillo, **punta del pie**). El pie importa:
+sin él, una figura de perfil se lee como un palo, no como una persona. Fue el cambio que
+más mejoró el resultado, junto con separar las extremidades del tronco.
+
+El lado lejano se dibuja al 35 % de opacidad, y eso da la profundidad.
+
+**Cobertura: los 34 ejercicios tienen dibujo**, agrupados en 23 movimientos (`POR_EJERCICIO`).
+Si se añade un ejercicio nuevo hay que mapearlo ahí, o saldrá «Sin dibujo todavía».
+
+**Cuida la batería:** se para solo cuando no está en pantalla (IntersectionObserver) y
+respeta `prefers-reduced-motion` (se queda quieto en la postura final).
+
+**El tamaño está limitado a 148 px de ancho a propósito.** A pantalla completa empujaba las
+series fuera de la vista en el móvil, y las series son lo que de verdad se usa durante un
+entreno. El muñeco ilustra; no debe estorbar.
+
+Lleva debajo «Esquema del movimiento, no una guía de técnica», que es la verdad.
+
 ## Pendiente inmediato
 
-**Imágenes de los ejercicios.** El hueco ya está en el modo guiado (`info.imagen` →
-`iconos/ejercicios/…`), pero faltan las imágenes. La vía legal es
-[wger](https://github.com/wger-project/wger), licencia CC-BY-SA 4.0: se pueden usar dando
-crédito. Hay que descargar las de nuestros 44 ejercicios y añadir el campo `imagen` en
-`js/ejercicios.js`, más una nota de atribución en la app.
+Nada bloqueante.
 
 ---
 
