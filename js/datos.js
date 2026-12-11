@@ -22,7 +22,11 @@ const INICIAL = {
   cardio: [],
   misPlantillas: [],
   plan: null,        // { 1:'push', 2:'pull', ... } por día de la semana (0 = domingo)
-  ajustes: { tema: 'auto', devolverKcalEjercicio: false, modoGuiado: true }
+  ajustes: {
+    tema: 'auto', devolverKcalEjercicio: false, modoGuiado: true,
+    chatIA: false,        // el chat con IA empieza apagado: nada sale del móvil sin decirlo tú
+    chatIADatos: true     // al activarlo, si se manda el resumen de tus números
+  }
 };
 
 export const COMIDAS = [

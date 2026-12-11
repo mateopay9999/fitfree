@@ -3,7 +3,7 @@
  * Sube el número de CACHE cada vez que cambies archivos, así el navegador
  * se entera de que hay versión nueva. */
 
-const CACHE = 'fitfree-v5';
+const CACHE = 'fitfree-v6';
 
 const ARCHIVOS = [
   './',
@@ -20,6 +20,9 @@ const ARCHIVOS = [
   'js/config.js',
   'js/alimentos.js',
   'js/ejercicios.js',
+  'js/entrenador.js',
+  'js/chat.js',
+  'js/vistas/coach.js',
   'js/munecos.js',
   'js/parser.js',
   'js/vistas/onboarding.js',
@@ -55,6 +58,10 @@ self.addEventListener('fetch', (ev) => {
   // que falle limpio (la app ya lo gestiona).
   if (url.origin !== location.origin) return;
   if (ev.request.method !== 'GET') return;
+
+  // El chat habla con el servidor, no con una copia guardada: si se cachea,
+  // la app seguiría creyendo que no hay IA después de enlazarla.
+  if (url.pathname.indexOf('/api/') !== -1) return;
 
   // Primero la red (para ver los cambios al desarrollar), y si no hay, la copia.
   ev.respondWith(

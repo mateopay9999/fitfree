@@ -12,6 +12,7 @@ import * as hoy from './vistas/hoy.js';
 import * as comida from './vistas/comida.js';
 import * as entrenos from './vistas/entrenos.js';
 import * as progreso from './vistas/progreso.js';
+import * as coach from './vistas/coach.js';
 import * as mas from './vistas/mas.js';
 
 const VISTAS = {
@@ -19,6 +20,7 @@ const VISTAS = {
   comida: { modulo: comida, nombre: 'Comida', icono: 'M6 3v8a3 3 0 006 0V3M9 11v10M17 3c-1.5 2-2 4-2 6 0 1.5.5 2 2 2s2-.5 2-2c0-2-.5-4-2-6zM17 11v10' },
   entrenos: { modulo: entrenos, nombre: 'Entrenos', icono: 'M4 9v6M8 6v12M16 6v12M20 9v6M8 12h8' },
   progreso: { modulo: progreso, nombre: 'Progreso', icono: 'M4 19V9M10 19V5M16 19v-7M22 19H2' },
+  coach: { modulo: coach, nombre: 'Coach', icono: 'M21 11.5a8.4 8.4 0 01-.9 3.8c-1.4 2.9-4.4 4.7-7.6 4.7a8.4 8.4 0 01-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 01-.9-3.8c0-3.2 1.8-6.2 4.7-7.6a8.4 8.4 0 013.8-.9h.5a8.5 8.5 0 018 8z' },
   mas: { modulo: mas, nombre: 'Más', icono: 'M4 6h16M4 12h16M4 18h16' }
 };
 
