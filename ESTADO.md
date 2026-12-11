@@ -1,6 +1,6 @@
 # ESTADO — FitFree
 
-**Última sesión: 2026-12-10.** La app funciona y se puede usar a diario.
+**Última sesión: 2026-12-11.** La app funciona y se puede usar a diario.
 
 La app se llamaba MateoFit; ahora se llama **FitFree**.
 
@@ -178,9 +178,95 @@ entreno. El muñeco ilustra; no debe estorbar.
 
 Lleva debajo «Esquema del movimiento, no una guía de técnica», que es la verdad.
 
+## Coach: entrenador y chat (11-12-2026)
+
+Pestaña nueva, la sexta. Dos mitades.
+
+### Lo recomendado — `js/entrenador.js`, sin IA
+
+Reglas que miran lo que has apuntado. Funcionan sin internet, nada sale del móvil y
+**no pueden inventarse una cifra**, porque todas salen de tus datos. Lo que mira:
+
+| Consejo | De dónde sale |
+|---|---|
+| Ritmo real de peso contra el previsto | Recta por mínimos cuadrados sobre las pesadas de 28 días (mínimo 3 pesadas y 10 días de margen; si no, calla) |
+| Media de la semana contra el objetivo | Días con comida apuntada, hoy no cuenta porque está a medias |
+| Proteína que falta hoy | Con alimentos de la base local y sus gramos reales; si falta más de 60 g lo reparte en dos comidas |
+| Ejercicios parados | Tres sesiones seguidas sin mejorar el 1RM estimado (Epley), y solo si los has hecho en 45 días |
+| Ejercicios que suben | Mejora del 2% o más sobre el máximo anterior |
+| Grupo sin entrenar / volumen bajo o alto | Series completadas por tipo (empuje, tirón, pierna) en 7 días |
+| Plan calculado con un peso viejo | Diferencia de 3 kg o más entre el peso del perfil y la última pesada |
+
+Cada consejo lleva prioridad y se ordenan solos. Nunca riñen: informan y proponen.
+
+### Preguntar — chat
+
+Orden en que contesta: **reglas locales primero**, y lo que no reconocen va a la IA.
+«¿Cuánta proteína me falta?» no gasta nada ni necesita cobertura; «¿qué ceno con lo que
+me queda?» sí va a la IA.
+
+El chat **empieza apagado**. Para encenderlo hay una pantalla que enseña el JSON exacto
+que saldría del móvil. No lleva nombre ni correo ni el diario entero: edad, sexo, altura,
+peso, objetivos, lo de hoy, la media de la semana, la tendencia de peso y las mejores
+series recientes. Se puede usar sin enviar datos (responde en general) y se apaga cuando
+se quiera. La conversación vive en memoria: al cerrar la app se va, a propósito.
+
+---
+
+## La IA: dónde vive la clave (11-12-2026)
+
+`_worker.js`, en la raíz, se ejecuta **en Cloudflare, no en el móvil**. Es lo único que
+tiene lógica de servidor: atiende `/api/chat` y todo lo demás se lo pasa a `env.ASSETS`
+tal cual, que es la web de siempre.
+
+Por qué ahí: una clave de IA puesta en la app sería pública. Cualquiera que abriera el
+código del navegador la vería y podría gastar con ella.
+
+**Acepta dos motores y elige solo:**
+
+1. `ANTHROPIC_API_KEY` como secreto en Cloudflare → Claude (`claude-haiku-5-5`).
+   Mucho mejor respuesta. Se paga por uso.
+2. El binding `AI` enlazado → Workers AI de Cloudflare. Gratis dentro del cupo diario del
+   plan free. Modelos pequeños: valen para charlar, se equivocan más. Se prueban tres
+   modelos por orden, porque Cloudflare los retira sin avisar y no hay alias «latest».
+
+Sin ninguno de los dos devuelve 503 y la app contesta con sus reglas.
+
+**Quién puede usarlo:** solo quien tenga sesión abierta. El worker comprueba el token
+contra `/auth/v1/user` de Supabase antes de gastar nada. Si no, cualquiera que encontrara
+la dirección podría consumir el saldo. También comprueba el origen de la petición.
+
+**Lo que NO tiene:** un tope por persona y por día. Haría falta KV o Durable Objects.
+Con Workers AI el peor caso es que el chat deje de responder hasta mañana; con una clave
+de Claude el peor caso sería una factura. Si algún día se pone la clave, mirar el gasto
+en la consola la primera semana.
+
+### Trampa que costó un rato
+
+La carpeta `functions/` **no se ejecutaba**. Con la app publicada desde la raíz del
+repositorio, esa carpeta queda dentro del directorio de salida y Cloudflare no la mira:
+servía `index.html` en `/api/chat`. Un `_worker.js` en la raíz sí se ejecuta siempre.
+Se probó antes en la rama `prueba-chat`, que Cloudflare publica en su propia dirección,
+para no romper la web que ya se usaba. **Esa es la manera de probar cambios de servidor:
+rama primero, producción después.**
+
+---
+
 ## Pendiente inmediato
 
-Nada bloqueante.
+**Enlazar la IA en Cloudflare.** Hasta que se haga, el chat contesta con las reglas
+locales y para lo demás dice que la IA no está enlazada. Dos minutos en el panel:
+
+Cloudflare → Workers & Pages → `fitfreeapp` → Settings → Bindings → Add → Workers AI →
+Variable name: `AI` → Save → **volver a desplegar** (el binding no entra hasta el
+siguiente despliegue).
+
+Para usar Claude en vez de Workers AI: mismo sitio, Variables and Secrets → Add →
+tipo **Secret** → nombre `ANTHROPIC_API_KEY` → la clave de console.anthropic.com.
+Nunca en el repositorio. Con el secreto puesto, el worker usa Claude solo.
+
+Comprobar que ha entrado: `curl https://fitfreeapp.pages.dev/api/chat` tiene que decir
+`"listo":true`.
 
 ---
 

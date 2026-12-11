@@ -46,6 +46,9 @@ js/calculos.js      TMB, macros, 1RM, volumen, cardio  ← funciones puras
 js/alimentos.js     base local (~90 alimentos) + Open Food Facts
 js/parser.js        entiende "3 huevos y 60 g de avena"
 js/ejercicios.js    catálogo + rutinas Push/Pull/Piernas...
+js/entrenador.js    reglas que miran tus datos y sacan consejos  ← sin IA, sin internet
+js/chat.js          el chat por dentro: reglas primero, IA después
+_worker.js          se ejecuta en Cloudflare: /api/chat y servir la web
 js/ui.js            piezas reutilizables (anillo, barras, gráficas, hojas)
 js/vistas/          una por pestaña
 sw.js               service worker (offline + instalable)
@@ -71,4 +74,14 @@ sw.js               service worker (offline + instalable)
    volver a probar el aislamiento con dos cuentas de verdad, no darlo por bueno.
 10. Las cuentas se crean a mano desde el panel con Auto Confirm. El registro
    público está cerrado y el plan gratis casi no manda correos.
-11. Al terminar, actualizar `ESTADO.md`.
+11. La clave de la IA vive SOLO en el panel de Cloudflare (`ANTHROPIC_API_KEY`
+   como secreto). Nunca en un archivo del repositorio, nunca en `js/`.
+12. El chat no manda nada hasta que el usuario lo activa, y la pantalla de
+   activar enseña el JSON exacto que saldría. Si se añaden campos a
+   `entrenador.resumen()`, se están añadiendo a lo que sale del móvil:
+   pensarlo dos veces y que nunca entre el nombre ni el correo.
+13. Un cambio en `_worker.js` puede tumbar la web entera, porque todo pasa por
+   él. Probarlo antes en una rama: Cloudflare la publica en
+   `rama.fitfreeapp.pages.dev`. La carpeta `functions/` NO funciona en este
+   proyecto (queda dentro del directorio de salida).
+14. Al terminar, actualizar `ESTADO.md`.

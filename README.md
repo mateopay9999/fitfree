@@ -17,6 +17,20 @@ python3 servidor.py     # http://localhost:8010
 
 (La carpeta todavía se llama `mateofit`, que era el nombre viejo de la app.)
 
+## El coach
+
+La pestaña **Coach** tiene dos mitades:
+
+- **Lo recomendado.** Consejos sacados de lo que has apuntado: si el peso baja al ritmo
+  previsto o no, cuánto te desvías de tus calorías, qué ejercicio llevas tres sesiones sin
+  mover. Lo calcula la propia app, sin internet y sin mandar nada a ningún sitio.
+- **Preguntar.** Un chat. Las preguntas de número las contesta la app sola; las abiertas
+  («¿qué ceno con lo que me queda?») necesitan una IA, y para eso hay que activarlo.
+  Empieza apagado, y al activarlo te enseña exactamente qué datos saldrían del móvil.
+  Puedes usarlo sin enviar datos, y apagarlo cuando quieras.
+
+Todo lo que calcula son estimaciones. No es un médico ni un nutricionista.
+
 ## Instalarla en el móvil
 
 **Lo normal:** abre **https://fitfreeapp.pages.dev** en el móvil, entra con tu cuenta y
