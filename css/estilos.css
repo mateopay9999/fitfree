@@ -639,7 +639,7 @@ body.bloqueado { overflow-x: hidden; }
 /* --- La tarjeta del formulario --- */
 
 .portada-caja {
-  width: 100%; margin-top: 26px;
+  width: 100%; margin-top: 28px;
   display: flex; flex-direction: column; gap: 10px;
   padding: 22px 20px;
   background: color-mix(in srgb, var(--superficie) 86%, transparent);

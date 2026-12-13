@@ -86,12 +86,9 @@ export function pantalla(alEntrar, aviso) {
 
   setTimeout(() => { correo.focus(); }, 60);
 
-  return portada({
-    lema: aviso || 'Tu comida y tus entrenos, en un sitio. Sin anuncios, sin vender tus datos y sin pagar nada.',
-    cuerpo: form,
-    puntos: ['Sin conexión', 'Sin anuncios', 'Datos tuyos'],
-    pie: 'Las cuentas se crean a mano. Si no tienes una, pídesela a Mateo.'
-  });
+  /* Sin lemas ni letra pequeña: aquí solo se entra. El 'aviso' queda por si
+   * algún día hay que decir algo concreto (una cuenta caducada, por ejemplo). */
+  return portada({ lema: aviso || null, cuerpo: form });
 }
 
 /** Pantalla para cuando la app está configurada con nube pero no hay internet
