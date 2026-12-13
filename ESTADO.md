@@ -1,6 +1,6 @@
 # ESTADO — FitFree
 
-**Última sesión: 2026-12-11.** La app funciona y se puede usar a diario.
+**Última sesión: 2026-12-13.** La app funciona y se puede usar a diario.
 
 La app se llamaba MateoFit; ahora se llama **FitFree**.
 
@@ -222,24 +222,27 @@ tal cual, que es la web de siempre.
 Por qué ahí: una clave de IA puesta en la app sería pública. Cualquiera que abriera el
 código del navegador la vería y podría gastar con ella.
 
-**Acepta dos motores y elige solo:**
+**Un solo motor, y gratis a propósito (13-12-2026):** el binding `AI` de Cloudflare →
+Workers AI. Gratis dentro del cupo diario del plan free. Modelos pequeños: valen para
+charlar, se equivocan más. Se prueban tres modelos por orden, porque Cloudflare los
+retira sin avisar y no hay alias «latest».
 
-1. `ANTHROPIC_API_KEY` como secreto en Cloudflare → Claude (`claude-haiku-5-5`).
-   Mucho mejor respuesta. Se paga por uso.
-2. El binding `AI` enlazado → Workers AI de Cloudflare. Gratis dentro del cupo diario del
-   plan free. Modelos pequeños: valen para charlar, se equivocan más. Se prueban tres
-   modelos por orden, porque Cloudflare los retira sin avisar y no hay alias «latest».
+Sin el binding devuelve 503 y la app contesta con sus reglas.
 
-Sin ninguno de los dos devuelve 503 y la app contesta con sus reglas.
+**Ya no hay motor de pago, y es a propósito.** Antes el worker usaba Claude si existía
+el secreto `ANTHROPIC_API_KEY`. Mateo pidió que la app no pueda generar ningún gasto, así
+que el 13-12-2026 se borró esa función, su constante y las dos ramas que la elegían. El
+archivo **no sabe llamar a ninguna API que cobre**. Comprobable:
+`grep -i anthropic _worker.js` no devuelve nada. Si algún día hiciera falta, habría que
+escribirla de nuevo a conciencia, que es justo la barrera que se buscaba.
 
 **Quién puede usarlo:** solo quien tenga sesión abierta. El worker comprueba el token
 contra `/auth/v1/user` de Supabase antes de gastar nada. Si no, cualquiera que encontrara
 la dirección podría consumir el saldo. También comprueba el origen de la petición.
 
 **Lo que NO tiene:** un tope por persona y por día. Haría falta KV o Durable Objects.
-Con Workers AI el peor caso es que el chat deje de responder hasta mañana; con una clave
-de Claude el peor caso sería una factura. Si algún día se pone la clave, mirar el gasto
-en la consola la primera semana.
+Con Workers AI el peor caso es que el chat deje de responder hasta mañana. No hay caso
+peor que ése, porque no hay nada que pueda cobrar.
 
 ### Trampa que costó un rato
 
@@ -249,6 +252,75 @@ servía `index.html` en `/api/chat`. Un `_worker.js` en la raíz sí se ejecuta 
 Se probó antes en la rama `prueba-chat`, que Cloudflare publica en su propia dirección,
 para no romper la web que ya se usaba. **Esa es la manera de probar cambios de servidor:
 rama primero, producción después.**
+
+---
+
+## Gasto real medido (13-12-2026)
+
+La novedad que más cambia los resultados, y la que MacroFactor cobra a 72 €/año.
+
+Las fórmulas (Mifflin-St Jeor) estiman el gasto con edad, sexo, altura y peso. Aciertan
+de media, pero nadie es la media: dos personas iguales sobre el papel pueden llevarse
+400 kcal. Hay una forma mejor que no necesita ningún dato nuevo, porque la energía no se
+pierde:
+
+```
+gasto = lo que comes − lo que cambia tu peso
+```
+
+`entrenador.gastoReal()` coge las cuatro últimas semanas, saca la media de kcal
+apuntadas y el ritmo de peso (la recta de mínimos cuadrados de `ritmoPeso()`, que ya
+existía) y despeja. `entrenador.objetivoMedido()` rehace el plan con ese gasto,
+respetando meta, ritmo, mínimo de seguridad y reparto de macros; devuelve el mismo
+formato que `calcularPlan()`, así que se guarda tal cual en `estado.objetivos`.
+
+**Probado** con una persona inventada de gasto real conocido (2.600 kcal) y ruido de
+agua de ±0,3 kg en cada pesada:
+
+| | Dice | Error |
+|---|---|---|
+| La fórmula | 2.980 | 380 kcal |
+| Medido con sus datos | 2.570 | **30 kcal** |
+
+**Cuándo se calla**, que importa más que cuándo acierta. Devuelve `null` en vez de
+inventarse una cifra si hay menos de 10 días apuntados, menos de 4 pesadas, menos de 14
+días entre la primera y la última, o si el resultado sale fuera de 900–6.000 kcal. Ese
+último no es un metabolismo raro: es un diario a medias. Los cinco casos comprobados uno
+a uno.
+
+**Límite honesto, y está escrito en la tarjeta:** mide lo que apuntas, no lo que comes.
+Si hay días a medias, el número sale bajo. No hay forma de esquivarlo.
+
+La tarjeta del coach lleva un botón que abre una hoja con el antes y el después de cada
+macro **antes de tocar nada**. Se vuelve a la fórmula desde Más → Recalcular.
+
+### Cómo se prueba esto sin cuenta
+
+Para ver el coach con datos hace falta saltarse la pantalla de entrar. Lo que funciona:
+copiar `js/config.js` al scratchpad, sustituirlo por un stub que exporte `SUPABASE_URL`,
+`SUPABASE_ANON_KEY` y `hayNube()` vacíos, inyectar un estado en `localStorage` desde la
+consola, mirar, y **restaurar el original comprobando con `git diff --quiet js/config.js`**.
+Ojo con los nombres: es `SUPABASE_ANON_KEY`, no `SUPABASE_CLAVE`, y `comidas` es un
+objeto por tomas (`{desayuno:[], almuerzo:[], cena:[], snack:[]}`), no una lista.
+
+---
+
+## Ideas de la competencia (13-12-2026)
+
+Se miraron MacroFactor, MyFitnessPal, Cronometer, Hevy y Strong. Ideas, nunca código,
+textos ni dibujos. Lo que salió:
+
+- **Casi todas las guías recomiendan usar dos apps** (una de comida, otra de pesas).
+  FitFree ya hace las dos. Eso es la ventaja, no perderla.
+- Los límites del plan gratis de Hevy: 4 rutinas, 7 ejercicios propios, 3 meses de
+  gráficas. FitFree no limita nada.
+- **Hecho:** el gasto medido (arriba).
+- **Pendiente, por orden de valor:** progresión automática (decir cuándo subir peso;
+  Hevy la cobra, y aquí ya se detecta el atasco, falta el lado bueno), aviso de récord
+  al marcar la serie (los récords ya se calculan, pero están escondidos en una lista),
+  calculadora de discos (lo más barato de toda la lista), superseries (no las hay),
+  foto del plato con IA (MyFitnessPal compró Cal AI en marzo de 2026 por esto).
+- **Descartado:** el muro social de Hevy. Son dos personas.
 
 ---
 

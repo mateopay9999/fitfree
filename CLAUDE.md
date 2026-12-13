@@ -74,8 +74,11 @@ sw.js               service worker (offline + instalable)
    volver a probar el aislamiento con dos cuentas de verdad, no darlo por bueno.
 10. Las cuentas se crean a mano desde el panel con Auto Confirm. El registro
    público está cerrado y el plan gratis casi no manda correos.
-11. La clave de la IA vive SOLO en el panel de Cloudflare (`ANTHROPIC_API_KEY`
-   como secreto). Nunca en un archivo del repositorio, nunca en `js/`.
+11. La app no puede costar dinero, y es un requisito, no una preferencia. El único
+   motor de IA es Workers AI de Cloudflare (gratis). `_worker.js` no sabe llamar a
+   ninguna API de pago y así debe seguir: no volver a añadir una sin que Mateo lo
+   pida por su nombre. Si alguna vez se añadiera una clave, iría SOLO como secreto
+   en el panel de Cloudflare, nunca en el repositorio ni en `js/`.
 12. El chat no manda nada hasta que el usuario lo activa, y la pantalla de
    activar enseña el JSON exacto que saldría. Si se añaden campos a
    `entrenador.resumen()`, se están añadiendo a lo que sale del móvil:
