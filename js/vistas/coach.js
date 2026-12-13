@@ -6,7 +6,7 @@
  *                 has activado tú.
  */
 
-import { estado } from '../datos.js';
+import { estado, guardar } from '../datos.js';
 import { el, vaciar, vacio, abrirHoja, cerrarHoja, avisar } from '../ui.js';
 import { ir, refrescar } from '../nav.js';
 import * as entrenador from '../entrenador.js';
@@ -63,11 +63,12 @@ function recomendado() {
     ]);
 
     if (x.accion) {
+      const a = x.accion;
       caja.appendChild(el('button', {
         class: 'btn secundario',
         style: 'margin-top:12px',
-        onclick: () => ir(x.accion.vista)
-      }, x.accion.texto));
+        onclick: () => (a.hacer ? ACCIONES[a.hacer]() : ir(a.vista))
+      }, a.texto));
     }
     c.appendChild(caja);
   });
@@ -77,6 +78,72 @@ function recomendado() {
     + 'Orientan; no son consejo médico.' }));
 
   return c;
+}
+
+/* ------------------------------------------- Acciones de las tarjetas */
+
+const ACCIONES = {
+  'objetivo-medido': hojaObjetivoMedido
+};
+
+/** Enseña el objetivo que sale del gasto medido, antes de tocar nada. */
+function hojaObjetivoMedido() {
+  const nuevo = entrenador.objetivoMedido();
+  const viejo = estado.objetivos;
+  if (!nuevo || !viejo) { avisar('Todavía no hay datos suficientes'); return; }
+
+  const c = el('div');
+
+  c.appendChild(el('p', { class: 'coach-txt', texto:
+    'Esto es lo que saldría usando tu gasto medido (' + nuevo.gasto + ' kcal al día) '
+    + 'en lugar de la fórmula. Tu meta y tu ritmo no cambian: lo único que cambia es '
+    + 'el punto de partida.' }));
+
+  const filas = [
+    ['Calorías', viejo.kcal, nuevo.kcal, 'kcal'],
+    ['Proteína', viejo.prote, nuevo.prote, 'g'],
+    ['Carbohidratos', viejo.carbs, nuevo.carbs, 'g'],
+    ['Grasa', viejo.grasa, nuevo.grasa, 'g']
+  ];
+
+  const tabla = el('div', { class: 'comparar' });
+  filas.forEach((f) => {
+    const cambia = f[1] !== f[2];
+    tabla.appendChild(el('div', { class: 'comparar-fila' }, [
+      el('span', { class: 'comparar-que', texto: f[0] }),
+      el('span', { class: 'comparar-antes', texto: f[1] + ' ' + f[3] }),
+      el('span', { class: 'comparar-flecha', texto: '→', 'aria-hidden': 'true' }),
+      el('span', { class: cambia ? 'comparar-ahora cambia' : 'comparar-ahora',
+                   texto: f[2] + ' ' + f[3] })
+    ]));
+  });
+  c.appendChild(tabla);
+
+  nuevo.avisos.forEach((a) => {
+    c.appendChild(el('p', { class: 'ayuda', style: 'margin-top:10px', texto: a }));
+  });
+
+  c.appendChild(el('p', { class: 'ayuda', style: 'margin-top:14px', texto:
+    'Este número sale de lo que has apuntado. Si hay días a medias, saldrá bajo. '
+    + 'Puedes volver a la fórmula cuando quieras desde Más → Recalcular.' }));
+
+  c.appendChild(el('button', {
+    class: 'btn ancho', style: 'margin-top:16px',
+    onclick: () => {
+      estado.objetivos = nuevo;
+      guardar();
+      cerrarHoja();
+      avisar('Objetivo actualizado con tus datos');
+      refrescar();
+    }
+  }, 'Usar este objetivo'));
+
+  c.appendChild(el('button', {
+    class: 'btn secundario ancho', style: 'margin-top:8px',
+    onclick: cerrarHoja
+  }, 'Dejarlo como está'));
+
+  abrirHoja('Objetivo medido con tus datos', c);
 }
 
 /* ============================================================= Preguntar */

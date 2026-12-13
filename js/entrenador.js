@@ -15,7 +15,9 @@ import {
   estado, totales, hoyISO, sumarDias, desdeISO, dia,
   rutinaDelDia, pesoActual
 } from './datos.js';
-import { estimar1RM } from './calculos.js';
+import {
+  estimar1RM, ajustePorMeta, minimoSeguro, macros, objetivoAgua
+} from './calculos.js';
 import { ejercicioPorId, plantillaPorId } from './ejercicios.js';
 import { porId as alimentoPorId } from './alimentos.js';
 
@@ -292,6 +294,102 @@ export function fraseProteina(gramos) {
 
 /* ============================================================== Consejos */
 
+/* ------------------------------------------------------- Gasto real medido */
+
+/* Las fórmulas (Mifflin-St Jeor y compañía) estiman tu gasto a partir de edad,
+ * sexo, altura y peso. Aciertan de media, pero tú no eres la media: dos personas
+ * iguales sobre el papel pueden llevarse 400 kcal de diferencia.
+ *
+ * Hay una forma mejor, y no hace falta nada más que lo que ya apuntas. La
+ * energía no se pierde: lo que comes y no gastas se queda en el cuerpo.
+ *
+ *     gasto = lo que comes − lo que cambia tu peso
+ *
+ * Si comes 2.400 al día y pierdes 0,2 kg por semana, esos 0,2 kg son unas
+ * 1.540 kcal que tu cuerpo ha sacado de la reserva, 220 al día. Tu gasto real
+ * son 2.620, diga lo que diga la fórmula.
+ *
+ * Dos avisos honestos:
+ *  - Esto mide lo que apuntas, no lo que comes. Si te dejas cosas fuera, el
+ *    número sale bajo. No hay forma de esquivarlo.
+ *  - Hace falta tiempo. El agua del cuerpo se mueve más que la grasa, así que
+ *    con menos de dos semanas y cuatro pesadas el número no significa nada.
+ *    Por eso aquí devolvemos null en vez de inventarnos una cifra. */
+
+const VENTANA_GASTO = 28;      // cuatro semanas: suficiente señal, sin arrastrar un plan viejo
+const MINIMO_DIAS_COMIDOS = 10;
+const MINIMO_PESADAS = 4;
+const MINIMO_DIAS_PESO = 14;
+
+/**
+ * Tu gasto diario real, medido con tus propios datos.
+ * Devuelve null si todavía no hay suficiente para decirlo sin mentir.
+ */
+export function gastoReal(diasAtras) {
+  const ventana = diasAtras || VENTANA_GASTO;
+
+  const comidos = diasComidos(ventana);
+  if (comidos.length < MINIMO_DIAS_COMIDOS) return null;
+
+  const r = ritmoPeso(ventana);
+  if (!r || r.pesos < MINIMO_PESADAS || r.dias < MINIMO_DIAS_PESO) return null;
+
+  const mediaKcal = comidos.reduce((a, d) => a + d.t.kcal, 0) / comidos.length;
+  const kcalDeLaReserva = (r.kgSemana / 7) * KCAL_POR_KG;  // negativo si adelgazas
+  const gasto = mediaKcal - kcalDeLaReserva;
+
+  /* Un número absurdo significa que los datos están mal, no que la persona sea
+   * extraordinaria. Antes que enseñar una barbaridad, preferimos callarnos. */
+  if (gasto < 900 || gasto > 6000) return null;
+
+  return {
+    kcal: Math.round(gasto / 10) * 10,
+    mediaKcal: Math.round(mediaKcal),
+    diasApuntados: comidos.length,
+    ventana: ventana,
+    kgSemana: Math.round(r.kgSemana * 100) / 100,
+    pesadas: r.pesos,
+    diasDePeso: r.dias
+  };
+}
+
+/**
+ * El plan que saldría usando tu gasto medido en vez de la fórmula.
+ * Mismo formato que calcularPlan(), para que se pueda guardar tal cual.
+ */
+export function objetivoMedido() {
+  const g = gastoReal();
+  const p = estado.perfil;
+  if (!g || !p) return null;
+
+  const ajuste = ajustePorMeta(p.meta, p.ritmo);
+  let kcal = Math.round((g.kcal + ajuste) / 10) * 10;
+
+  const avisos = [];
+  const minimo = minimoSeguro(p.sexo);
+  if (kcal < minimo) {
+    avisos.push('Salía por debajo de ' + minimo + ' kcal y lo he subido a ese mínimo.');
+    kcal = minimo;
+  }
+
+  const peso = pesoActual() || p.pesoKg;
+  const m = macros(kcal, peso, p.meta);
+
+  return {
+    kcal: kcal,
+    prote: m.prote, carbs: m.carbs, grasa: m.grasa,
+    agua: objetivoAgua(peso),
+    basal: (estado.objetivos && estado.objetivos.basal) || 0,
+    gasto: g.kcal,
+    ajuste: Math.round(ajuste),
+    metodo: 'Medido con tus datos',
+    fecha: hoyISO(),
+    manual: false,
+    avisos: avisos,
+    medido: g
+  };
+}
+
 export function consejos() {
   const lista = [];
   const o = estado.objetivos;
@@ -327,6 +425,27 @@ export function consejos() {
         + 'Las calorías que necesitas han cambiado con ese peso. Recalcúlalas y seguirás apuntando a donde quieres.',
       accion: { texto: 'Recalcular en Más', vista: 'mas' }
     });
+  }
+
+  /* --- 2b. Tu gasto medido no es el que dice la fórmula --- */
+  const medido = gastoReal();
+  if (medido && o.gasto) {
+    const dif = Math.round(medido.kcal - o.gasto);
+    if (Math.abs(dif) >= 150) {
+      const masOMenos = dif > 0 ? 'más' : 'menos';
+      añadir({
+        id: 'gasto-medido', icono: '🎯', prioridad: 1,
+        titulo: 'Tu gasto real no es el que dice la fórmula',
+        texto: 'En los últimos ' + medido.ventana + ' días has comido ' + medido.mediaKcal
+          + ' kcal de media (' + medido.diasApuntados + ' días apuntados) y tu peso ha ido a '
+          + coma(medido.kgSemana, 2) + ' kg por semana (' + medido.pesadas + ' pesadas). '
+          + 'Con esos dos datos tu gasto real sale en unas ' + medido.kcal + ' kcal al día: '
+          + Math.abs(dif) + ' ' + masOMenos + ' que las ' + o.gasto + ' que calculó la fórmula. '
+          + 'Esto son tus números, no una media de población. Eso sí: mide lo que apuntas, '
+          + 'así que vale lo que valga tu diario.',
+        accion: { texto: 'Ver el objetivo que saldría', hacer: 'objetivo-medido' }
+      });
+    }
   }
 
   /* --- 3. Ritmo real contra ritmo previsto --- */

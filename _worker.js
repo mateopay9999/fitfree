@@ -9,18 +9,17 @@
  * con ella. Aquí la clave vive en el panel de Cloudflare, nunca en el
  * repositorio, y el móvil solo habla con esta dirección.
  *
- * Acepta dos motores, y elige solo:
+ * Un solo motor, y gratis a propósito: Workers AI de Cloudflare, cuando está
+ * enlazado el binding AI. Gratis hasta el límite diario del plan free. Son
+ * modelos pequeños: valen para charlar, se equivocan más que uno grande.
  *
- *   1. Claude (si existe el secreto ANTHROPIC_API_KEY en Cloudflare).
- *      Mucho mejor respuesta. Se paga por uso: céntimos al mes para un chat
- *      personal, pero hace falta una tarjeta en la consola de Anthropic.
+ * Aquí NO hay ningún motor de pago. Este archivo no sabe llamar a ninguna API
+ * que cobre, y no es un descuido: Mateo pidió que la app no pueda generar
+ * ningún gasto. Si algún día hiciera falta uno, habría que escribirlo de nuevo
+ * a conciencia, que es exactamente la barrera que queremos.
  *
- *   2. Workers AI de Cloudflare (si está enlazado el binding AI).
- *      Gratis hasta el límite diario del plan free. Modelos pequeños: valen
- *      para charlar, se equivocan más.
- *
- * Si no hay ninguno de los dos, devuelve 503 y la app responde con sus propias
- * reglas (js/entrenador.js), que funcionan sin internet.
+ * Si no hay motor, devuelve 503 y la app responde con sus propias reglas
+ * (js/entrenador.js), que funcionan sin internet y no cuestan nada.
  *
  * Quién puede usarlo: solo quien tenga sesión abierta en FitFree. Se comprueba
  * el token contra Supabase antes de gastar nada. Sin esto, cualquiera que
@@ -55,7 +54,6 @@ const MODELOS_CF = [
 ];
 let modeloCFBueno = null;
 
-const MODELO_CLAUDE = 'claude-haiku-5-5';
 
 const LIMITE_PREGUNTA = 600;      // caracteres
 const LIMITE_HISTORIAL = 6;       // mensajes anteriores que se tienen en cuenta
@@ -150,49 +148,6 @@ function instrucciones(resumen) {
 
 /* ---------------------------------------------------------------- Los motores */
 
-/* Claude. Se llama por HTTP a pelo porque este proyecto no tiene npm ni paso de
- * compilación: no hay manera de instalar el SDK oficial. */
-async function conClaude(env, sistema, mensajes) {
-  const r = await fetch('https://api.anthropic.com/v1/messages', {
-    method: 'POST',
-    headers: {
-      'content-type': 'application/json',
-      'x-api-key': env.ANTHROPIC_API_KEY,
-      'anthropic-version': '2023-06-01'
-    },
-    body: JSON.stringify({
-      model: MODELO_CLAUDE,
-      max_tokens: 900,
-      output_config: { effort: 'low' },
-      system: sistema,
-      messages: mensajes
-    })
-  });
-
-  if (!r.ok) {
-    const detalle = await r.text();
-    throw new Error('Claude ' + r.status + ': ' + detalle.slice(0, 300));
-  }
-
-  const d = await r.json();
-
-  if (d.stop_reason === 'refusal') {
-    return {
-      texto: 'Esa no te la puedo contestar. Si es algo de salud, lo ve un médico; '
-        + 'si es de la app, pregúntamelo de otra manera.',
-      motor: 'claude:' + MODELO_CLAUDE
-    };
-  }
-
-  const texto = (d.content || [])
-    .filter((b) => b.type === 'text')
-    .map((b) => b.text)
-    .join('')
-    .trim();
-
-  return { texto: texto, motor: 'claude:' + MODELO_CLAUDE };
-}
-
 /* Workers AI. Gratis dentro del cupo diario del plan free de Cloudflare. */
 async function conCloudflare(env, sistema, mensajes) {
   const lista = [{ role: 'system', content: sistema }].concat(mensajes);
@@ -220,8 +175,9 @@ async function conCloudflare(env, sistema, mensajes) {
 /** Para comprobar desde fuera si el chat está montado, sin gastar nada. */
 function chatGet(request, env) {
   return json({
-    ia: env.ANTHROPIC_API_KEY ? 'claude' : (env.AI ? 'workers-ai' : 'ninguna'),
-    listo: !!(env.ANTHROPIC_API_KEY || env.AI)
+    ia: env.AI ? 'workers-ai' : 'ninguna',
+    listo: !!env.AI,
+    gratis: true
   }, 200, origenValido(request) || null);
 }
 
@@ -229,7 +185,7 @@ async function chatPost(request, env) {
   const origen = origenValido(request);
   if (origen === false) return json({ error: 'origen-no-permitido' }, 403, null);
 
-  if (!env.ANTHROPIC_API_KEY && !env.AI) {
+  if (!env.AI) {
     return json({ error: 'sin-ia', mensaje: 'Todavía no hay ninguna IA enlazada a este proyecto.' }, 503, origen);
   }
 
@@ -266,9 +222,7 @@ async function chatPost(request, env) {
   const sistema = instrucciones(cuerpo.resumen || null);
 
   try {
-    const r = env.ANTHROPIC_API_KEY
-      ? await conClaude(env, sistema, mensajes)
-      : await conCloudflare(env, sistema, mensajes);
+    const r = await conCloudflare(env, sistema, mensajes);
 
     if (!r.texto) return json({ error: 'respuesta-vacia' }, 502, origen);
     return json({ respuesta: r.texto, motor: r.motor }, 200, origen);

@@ -684,3 +684,19 @@ body.bloqueado { overflow-x: hidden; }
   .portada-centro, .portada-anillo, .portada-luz { animation: none; }
   .portada-anillo { stroke-dashoffset: 205; }
 }
+
+/* === Comparar antes y después === */
+
+.comparar { margin-top: 14px; }
+.comparar-fila {
+  display: grid; grid-template-columns: 1fr auto auto auto;
+  gap: 8px; align-items: center;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--borde);
+}
+.comparar-fila:last-child { border-bottom: 0; }
+.comparar-que { font-weight: 600; font-size: .9375rem; }
+.comparar-antes { color: var(--texto-2); font-variant-numeric: tabular-nums; }
+.comparar-flecha { color: var(--texto-2); font-size: .875rem; }
+.comparar-ahora { font-variant-numeric: tabular-nums; }
+.comparar-ahora.cambia { color: var(--acento); font-weight: 700; }
