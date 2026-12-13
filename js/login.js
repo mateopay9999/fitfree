@@ -5,7 +5,7 @@
  * puede darse de alta por su cuenta.
  */
 
-import { el, avisar } from './ui.js';
+import { el, avisar, portada } from './ui.js';
 import * as nube from './nube.js';
 
 /** Pantalla de entrada. Llama a alEntrar() cuando la sesión queda abierta. */
@@ -79,34 +79,27 @@ export function pantalla(alEntrar, aviso) {
     }
   }
 
-  const marca = el('div', { class: 'bloqueo-marca', 'aria-hidden': 'true' }, [
-    el('span', { texto: 'Fit' }), el('strong', { texto: 'Free' })
-  ]);
-
-  const form = el('form', { class: 'bloqueo-form', onsubmit: entrar }, [
+  const form = el('form', { onsubmit: entrar, style: 'display:contents' }, [
     correo, clave, boton, error,
     el('button', { class: 'btn-enlace', type: 'button', onclick: olvidada }, 'He olvidado la contraseña')
   ]);
 
   setTimeout(() => { correo.focus(); }, 60);
 
-  return el('div', { class: 'bloqueo' }, [
-    marca,
-    el('p', { class: 'bloqueo-texto', texto: aviso || 'Entra con tu cuenta.' }),
-    form,
-    el('p', { class: 'ayuda bloqueo-pie', texto: 'Las cuentas se crean a mano. Si no tienes una, pídesela a Mateo.' })
-  ]);
+  return portada({
+    lema: aviso || 'Tu comida y tus entrenos, en un sitio. Sin anuncios, sin vender tus datos y sin pagar nada.',
+    cuerpo: form,
+    puntos: ['Sin conexión', 'Sin anuncios', 'Datos tuyos'],
+    pie: 'Las cuentas se crean a mano. Si no tienes una, pídesela a Mateo.'
+  });
 }
 
 /** Pantalla para cuando la app está configurada con nube pero no hay internet
  *  y nunca se ha entrado en este dispositivo. */
 export function sinConexion(reintentar) {
-  return el('div', { class: 'bloqueo' }, [
-    el('div', { class: 'bloqueo-marca', 'aria-hidden': 'true' }, [
-      el('span', { texto: 'Fit' }), el('strong', { texto: 'Free' })
-    ]),
-    el('p', { class: 'bloqueo-texto', texto: 'Hace falta internet para entrar la primera vez.' }),
-    el('p', { class: 'ayuda bloqueo-pie', texto: 'Una vez dentro, FitFree funciona sin conexión; solo deja de sincronizar.' }),
-    el('button', { class: 'btn ancho', onclick: reintentar }, 'Reintentar')
-  ]);
+  return portada({
+    lema: 'Hace falta internet solo para entrar la primera vez en este dispositivo.',
+    cuerpo: el('button', { class: 'btn ancho', onclick: reintentar }, 'Reintentar'),
+    pie: 'Una vez dentro, FitFree funciona sin conexión: lo único que deja de hacer es sincronizar.'
+  });
 }

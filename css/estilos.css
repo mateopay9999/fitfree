@@ -238,14 +238,17 @@ button { font-family: inherit; font-size: 1rem; cursor: pointer; }
 .campo label { display: block; font-size: .875rem; font-weight: 600; margin-bottom: 6px; }
 .campo .ayuda { font-size: .8125rem; color: var(--texto-2); margin: -2px 0 7px; }
 input[type="text"], input[type="number"], input[type="date"], input[type="search"],
-input[type="password"], select, textarea {
+input[type="password"], input[type="email"], input[type="tel"], select, textarea {
   width: 100%; min-height: 48px; padding: 11px 14px;
   background: var(--superficie); color: var(--texto);
   border: 1px solid var(--borde); border-radius: 12px;
   font-family: inherit; font-size: 1rem;
 }
 textarea { min-height: 84px; resize: vertical; }
-input:focus, select:focus, textarea:focus { border-color: var(--acento); outline: none; }
+input:focus, select:focus, textarea:focus {
+  border-color: var(--acento); outline: none;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--acento) 18%, transparent);
+}
 .fila { display: flex; gap: 10px; }
 .fila > * { flex: 1 1 0; min-width: 0; }
 .error-txt { color: var(--peligro); font-size: .8125rem; margin-top: 6px; }
@@ -531,4 +534,153 @@ body.bloqueado #nav { display: none; }
 .enlace {
   border: 0; background: none; padding: 0; font: inherit; font-size: .8125rem; font-weight: 600;
   color: var(--acento); text-decoration: underline; text-underline-offset: 2px;
+}
+
+/* ================================================================= Portada
+ *
+ * Lo primero que ve cualquiera al abrir FitFree. Ocupa la pantalla entera:
+ * sin barra de cabecera (si no, "FitFree" salía dos veces) y sin navegación.
+ */
+
+body.bloqueado #cabecera { display: none; }
+body.bloqueado #app { padding: 0; }
+body.bloqueado { overflow-x: hidden; }
+
+.portada {
+  position: relative;
+  min-height: 100svh;
+  display: flex; align-items: center; justify-content: center;
+  padding: 32px 20px calc(32px + env(safe-area-inset-bottom));
+}
+
+/* --- El fondo --- */
+
+.portada-fondo {
+  /* Fijo al viewport, no a la caja: así no aparece una franja de fondo liso
+     por debajo cuando la pantalla es más alta que el contenido. */
+  position: fixed; inset: 0; z-index: 0; overflow: hidden;
+  background:
+    radial-gradient(1100px 760px at 50% -20%, color-mix(in srgb, var(--acento) 9%, transparent), transparent 58%),
+    radial-gradient(900px 600px at 8% 112%, color-mix(in srgb, var(--agua) 8%, transparent), transparent 58%),
+    var(--fondo);
+}
+
+/* Rejilla finísima: da sensación de producto sin llamar la atención. */
+.portada-fondo::before {
+  content: ''; position: absolute; inset: -1px;
+  background-image:
+    linear-gradient(to right, color-mix(in srgb, var(--texto) 6%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--texto) 6%, transparent) 1px, transparent 1px);
+  background-size: 46px 46px;
+  mask-image: radial-gradient(70% 55% at 50% 40%, #000 20%, transparent 78%);
+  -webkit-mask-image: radial-gradient(70% 55% at 50% 40%, #000 20%, transparent 78%);
+}
+
+/* Dos manchas de color muy desenfocadas, moviéndose despacio. */
+.portada-luz {
+  position: absolute; border-radius: 50%; filter: blur(100px);
+  pointer-events: none;
+}
+.portada-luz.uno {
+  width: 320px; height: 320px; top: -150px; left: 50%; margin-left: -160px;
+  background: var(--acento); opacity: .22;
+  animation: portada-flota 18s ease-in-out infinite;
+}
+.portada-luz.dos {
+  width: 300px; height: 300px; bottom: -150px; left: -90px;
+  background: var(--agua); opacity: .16;
+  animation: portada-flota 23s ease-in-out infinite reverse;
+}
+@keyframes portada-flota {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50%      { transform: translate3d(26px, 22px, 0) scale(1.08); }
+}
+
+/* --- El contenido --- */
+
+.portada-centro {
+  position: relative; z-index: 1;
+  width: 100%; max-width: 380px;
+  display: flex; flex-direction: column; align-items: center; text-align: center;
+  animation: portada-entra .5s cubic-bezier(.2, .7, .3, 1) both;
+}
+@keyframes portada-entra {
+  from { opacity: 0; transform: translateY(14px); }
+  to   { opacity: 1; transform: none; }
+}
+
+.portada-marca { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+
+.portada-icono {
+  width: 84px; height: 84px; color: var(--texto);
+  filter: drop-shadow(0 10px 26px color-mix(in srgb, var(--acento) 32%, transparent));
+}
+.portada-anillo {
+  animation: portada-anillo 1.1s cubic-bezier(.2, .7, .3, 1) .15s both;
+}
+@keyframes portada-anillo {
+  from { stroke-dashoffset: 707; }
+  to   { stroke-dashoffset: 205; }
+}
+
+.portada-nombre {
+  margin: 0; font-size: 2.25rem; font-weight: 700;
+  letter-spacing: -.035em; line-height: 1;
+}
+.portada-nombre span { color: var(--texto); }
+.portada-nombre strong { color: var(--acento); font-weight: 700; }
+
+.portada-lema {
+  margin: 14px 0 0; max-width: 320px;
+  color: var(--texto-2); font-size: .9375rem; line-height: 1.55;
+  text-wrap: balance;
+}
+
+/* --- La tarjeta del formulario --- */
+
+.portada-caja {
+  width: 100%; margin-top: 26px;
+  display: flex; flex-direction: column; gap: 10px;
+  padding: 22px 20px;
+  background: color-mix(in srgb, var(--superficie) 86%, transparent);
+  border: 1px solid var(--borde);
+  border-radius: 20px;
+  box-shadow: 0 1px 2px rgba(0,0,0,.18), 0 20px 50px -20px rgba(0,0,0,.55);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  text-align: left;
+}
+.portada-caja .campo, .portada-caja input { margin: 0; }
+.portada-caja .btn { margin-top: 2px; }
+.portada-caja .bloqueo-error { text-align: center; }
+.portada-caja .btn-enlace { align-self: center; }
+
+/* --- Los tres puntos de confianza --- */
+
+.portada-puntos {
+  list-style: none; margin: 20px 0 0; padding: 0;
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 6px;
+}
+.portada-puntos li {
+  font-size: .75rem; font-weight: 550; color: var(--texto-2);
+  padding: 6px 11px; border-radius: 999px;
+  border: 1px solid var(--borde);
+  background: color-mix(in srgb, var(--superficie) 55%, transparent);
+}
+
+.portada-pie {
+  margin: 20px 0 0; max-width: 320px;
+  font-size: .8125rem; line-height: 1.5; color: var(--texto-2); opacity: .85;
+}
+
+/* Pantallas altas: un poco más de aire. */
+@media (min-height: 760px) {
+  .portada-icono { width: 96px; height: 96px; }
+  .portada-nombre { font-size: 2.5rem; }
+}
+
+/* A quien le molesten las animaciones, no se le mueve nada. */
+@media (prefers-reduced-motion: reduce) {
+  .portada-centro, .portada-anillo, .portada-luz { animation: none; }
+  .portada-anillo { stroke-dashoffset: 205; }
 }

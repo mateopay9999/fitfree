@@ -294,3 +294,88 @@ export function vacio(emoji, texto, botonTexto, alPulsar) {
     botonTexto ? el('button', { class: 'btn', onclick: alPulsar }, botonTexto) : null
   ]);
 }
+
+/* ------------------------------------------------------------------ Portada
+ *
+ * El armazón de las pantallas de entrada: la de iniciar sesión, la del
+ * candado y la de "hace falta internet". Es lo primero que ve cualquiera que
+ * abre FitFree, así que vale la pena que esté cuidado.
+ *
+ * El logo es el mismo icono de la app (iconos/icono.svg), dibujado aquí en
+ * línea para que use los colores del tema y pueda animarse al entrar.
+ */
+
+const NS_SVG = 'http://www.w3.org/2000/svg';
+
+function svgNodo(tag, atributos) {
+  const n = document.createElementNS(NS_SVG, tag);
+  Object.keys(atributos || {}).forEach((k) => n.setAttribute(k, atributos[k]));
+  return n;
+}
+
+/** El icono de FitFree: anillo de progreso con una mancuerna dentro. */
+export function logoGrande() {
+  const svg = svgNodo('svg', { viewBox: '0 0 512 512', class: 'portada-icono', 'aria-hidden': 'true' });
+
+  const defs = svgNodo('defs');
+  const grad = svgNodo('linearGradient', { id: 'portada-grad', x1: '0', y1: '0', x2: '1', y2: '1' });
+  grad.appendChild(svgNodo('stop', { offset: '0', 'stop-color': '#3ee0a4' }));
+  grad.appendChild(svgNodo('stop', { offset: '1', 'stop-color': '#189a74' }));
+  defs.appendChild(grad);
+  svg.appendChild(defs);
+
+  // Pista del anillo
+  svg.appendChild(svgNodo('circle', {
+    cx: 256, cy: 256, r: 150, fill: 'none',
+    stroke: 'currentColor', 'stroke-width': 34, opacity: '.18'
+  }));
+
+  // Anillo de progreso: se dibuja solo al abrir la app.
+  const anillo = svgNodo('circle', {
+    cx: 256, cy: 256, r: 150, fill: 'none', stroke: 'url(#portada-grad)',
+    'stroke-width': 34, 'stroke-linecap': 'round',
+    'stroke-dasharray': 707, 'stroke-dashoffset': 205,
+    transform: 'rotate(-90 256 256)', class: 'portada-anillo'
+  });
+  svg.appendChild(anillo);
+
+  // Mancuerna
+  svg.appendChild(svgNodo('path', {
+    d: 'M196 236v40M226 216v80M286 216v80M316 236v40M226 256h60',
+    stroke: 'url(#portada-grad)', 'stroke-width': 26, 'stroke-linecap': 'round', fill: 'none'
+  }));
+
+  return svg;
+}
+
+/**
+ * Pantalla de entrada completa.
+ * op = { lema, cuerpo, puntos, pie }
+ */
+export function portada(op) {
+  const o = op || {};
+
+  const centro = el('div', { class: 'portada-centro' }, [
+    el('div', { class: 'portada-marca' }, [
+      logoGrande(),
+      el('h1', { class: 'portada-nombre' }, [
+        el('span', { texto: 'Fit' }),
+        el('strong', { texto: 'Free' })
+      ])
+    ]),
+    o.lema ? el('p', { class: 'portada-lema', texto: o.lema }) : null,
+    o.cuerpo ? el('div', { class: 'portada-caja' }, o.cuerpo) : null,
+    o.puntos && o.puntos.length
+      ? el('ul', { class: 'portada-puntos' }, o.puntos.map((p) => el('li', { texto: p })))
+      : null,
+    o.pie ? el('p', { class: 'portada-pie', texto: o.pie }) : null
+  ]);
+
+  return el('div', { class: 'portada' }, [
+    el('div', { class: 'portada-fondo', 'aria-hidden': 'true' }, [
+      el('span', { class: 'portada-luz uno' }),
+      el('span', { class: 'portada-luz dos' })
+    ]),
+    centro
+  ]);
+}

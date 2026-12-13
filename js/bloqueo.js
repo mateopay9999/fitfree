@@ -11,7 +11,7 @@
  * se puede deshacer para recuperar el original.
  */
 
-import { el, avisar } from './ui.js';
+import { el, avisar, portada } from './ui.js';
 
 const CLAVE = 'fitfree.bloqueo';     // { metodo, salt, hash, iteraciones }
 const SESION = 'fitfree.abierto';    // sessionStorage: ya desbloqueado en esta sesión
@@ -178,22 +178,15 @@ export function pantalla(alEntrar) {
     boton.textContent = 'Entrar';
   }
 
-  const marca = el('div', { class: 'bloqueo-marca', 'aria-hidden': 'true' }, [
-    el('span', { texto: 'Fit' }), el('strong', { texto: 'Free' })
-  ]);
-
-  const form = el('form', { class: 'bloqueo-form', onsubmit: entrar }, [
-    campo, boton, error
-  ]);
+  const form = el('form', { onsubmit: entrar, style: 'display:contents' }, [campo, boton, error]);
 
   setTimeout(() => { campo.focus(); }, 60);
 
-  return el('div', { class: 'bloqueo' }, [
-    marca,
-    el('p', { class: 'bloqueo-texto', texto: 'Esta app está bloqueada.' }),
-    form,
-    el('p', { class: 'ayuda bloqueo-pie', texto: 'Si has olvidado la contraseña no hay forma de recuperarla: tendrías que borrar los datos de FitFree en los ajustes del navegador y empezar de nuevo.' })
-  ]);
+  return portada({
+    lema: 'Esta app está bloqueada.',
+    cuerpo: form,
+    pie: 'Si has olvidado la contraseña no hay forma de recuperarla: tendrías que borrar los datos de FitFree en los ajustes del navegador y empezar de nuevo.'
+  });
 }
 
 /* -------------------------------------------------------- Poner/cambiar */
