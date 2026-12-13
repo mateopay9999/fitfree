@@ -324,6 +324,40 @@ textos ni dibujos. Lo que salió:
 
 ---
 
+## Aislamiento entre cuentas: probado (13-12-2026)
+
+Hay **tres cuentas** en Supabase (Mateo creó dos más a mano). Con gente de verdad
+dentro, lo único que impide que una lea el diario de otra son las políticas RLS.
+
+Probado contra la base de datos en producción, usando la clave pública de la app
+(que es pública por diseño: va dentro de `js/config.js` y la descarga cualquiera):
+
+| Prueba | Esperado | Resultado |
+|---|---|---|
+| `GET /rest/v1/datos?select=*` sin sesión | nada | `[]` |
+| Conteo con `Prefer: count=exact` | 0 | `content-range: */0` |
+| `POST` a la fila de otro usuario | rechazo | `401` |
+| `GET /auth/v1/admin/users` | rechazo | `401` |
+
+Sin RLS, la primera habría devuelto los tres diarios enteros. **Repetir estas
+cuatro cada vez que se toque algo de la nube.** El comando está en el historial:
+saca `URL` y `CLAVE` de `js/config.js` con grep y lanza los cuatro curl.
+
+**Lo que esto NO prueba:** que una cuenta *con sesión abierta* no pueda leer la
+fila de otra. Las pruebas de arriba son todas anónimas. La política escrita en
+`sql/esquema.sql` es `auth.uid() = usuario`, que sí lo impide, pero no se puede
+ver desde fuera si la que está viva en el servidor es exactamente ésa. Para
+comprobarlo, en Supabase → SQL Editor:
+
+```sql
+select policyname, cmd, qual from pg_policies where tablename = 'datos';
+```
+
+En la fila de `SELECT` tiene que poner `(auth.uid() = usuario)`. Si pusiera algo
+como `authenticated`, cualquier persona con cuenta leería a las demás.
+
+---
+
 ## Pendiente inmediato
 
 **Enlazar la IA en Cloudflare.** Hasta que se haga, el chat contesta con las reglas
