@@ -185,7 +185,7 @@ export function pantalla(alEntrar) {
   return portada({
     lema: 'Esta app está bloqueada.',
     cuerpo: form,
-    pie: 'Si has olvidado la contraseña no hay forma de recuperarla: tendrías que borrar los datos de FitFree en los ajustes del navegador y empezar de nuevo.'
+    pie: 'Si la olvidas no hay forma de recuperarla.'
   });
 }
 

@@ -95,9 +95,8 @@ function hojaObjetivoMedido() {
   const c = el('div');
 
   c.appendChild(el('p', { class: 'coach-txt', texto:
-    'Esto es lo que saldría usando tu gasto medido (' + nuevo.gasto + ' kcal al día) '
-    + 'en lugar de la fórmula. Tu meta y tu ritmo no cambian: lo único que cambia es '
-    + 'el punto de partida.' }));
+    'Con tu gasto medido (' + nuevo.gasto + ' kcal) en lugar del de la fórmula. '
+    + 'Tu meta y tu ritmo no cambian.' }));
 
   const filas = [
     ['Calorías', viejo.kcal, nuevo.kcal, 'kcal'],
@@ -124,8 +123,7 @@ function hojaObjetivoMedido() {
   });
 
   c.appendChild(el('p', { class: 'ayuda', style: 'margin-top:14px', texto:
-    'Este número sale de lo que has apuntado. Si hay días a medias, saldrá bajo. '
-    + 'Puedes volver a la fórmula cuando quieras desde Más → Recalcular.' }));
+    'Se vuelve a la fórmula desde Más → Recalcular.' }));
 
   c.appendChild(el('button', {
     class: 'btn ancho', style: 'margin-top:16px',
@@ -263,7 +261,7 @@ function pantallaActivar() {
     el('ul', { class: 'coach-lista' }, [
       el('li', { texto: 'La IA se equivoca. Si te da un número que no cuadra con lo que ves en la app, el bueno es el de la app.' }),
       el('li', { texto: 'No es un médico ni un nutricionista. Para dolores, lesiones o cualquier cosa de salud, un profesional.' }),
-      el('li', { texto: 'Los datos van a un servidor para que la clave de la IA no esté en la app. Nadie los guarda ahí a propósito, pero sí pasan por él.' }),
+      el('li', { texto: 'Pasan por un servidor. No se guardan ahí, pero pasan.' }),
       el('li', { texto: 'Puedes apagarlo cuando quieras, y usar el chat sin enviar datos: responderá en general.' })
     ]),
 

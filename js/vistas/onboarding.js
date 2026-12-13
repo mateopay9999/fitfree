@@ -53,7 +53,7 @@ function paso1() {
     campo('Edad', null,
       entrada('number', borrador.edad, (v) => { borrador.edad = Number(v); }, { min: '14', max: '100', placeholder: '28' })),
 
-    campo('Sexo', 'Las fórmulas de metabolismo dan resultados distintos por la diferencia media de masa muscular. Es una estimación de población, no una etiqueta.',
+    campo('Sexo', 'La fórmula del metabolismo da un número distinto según el sexo.',
       selector([
         { id: 'hombre', nombre: 'Hombre' },
         { id: 'mujer', nombre: 'Mujer' }
@@ -143,7 +143,7 @@ function paso3() {
     linea('Gasto total estimado', num(plan.gasto) + ' kcal'),
     linea('Ajuste por tu objetivo', (plan.ajuste >= 0 ? '+' : '') + num(plan.ajuste) + ' kcal'),
     linea('Fórmula', plan.metodo),
-    el('p', { class: 'ayuda', style: 'margin-top:10px', texto: 'Es una estimación de partida. Si en 2-3 semanas la báscula no se mueve como esperas, se ajusta. No es una verdad absoluta ni consejo médico.' })
+    el('p', { class: 'ayuda', style: 'margin-top:10px', texto: 'Es una estimación de partida. Se ajusta sobre la marcha.' })
   ]);
 
   return el('div', null, [

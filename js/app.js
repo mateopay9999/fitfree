@@ -196,7 +196,7 @@ function resolverConflicto(c) {
   };
 
   abrirHoja('Hay cambios en dos sitios', el('div', null, [
-    el('p', { texto: 'Has apuntado cosas en este dispositivo y en otro desde la última vez que se sincronizaron, así que hay que quedarse con una de las dos versiones.' }),
+    el('p', { texto: 'Hay cambios en este dispositivo y en otro. Quédate con una versión.' }),
     el('p', { class: 'ayuda', texto: 'Se ha guardado una copia de la versión de este dispositivo por si eliges mal.' }),
     el('button', { class: 'btn ancho', onclick: () => elegir('remoto') }, 'Quedarme con la de la nube'),
     el('button', { class: 'btn secundario ancho', onclick: () => elegir('local') }, 'Quedarme con la de este dispositivo')

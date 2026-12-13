@@ -23,7 +23,7 @@ export function vista() {
     linea('Grasa', o.grasa + ' g'),
     linea('Agua', num(o.agua) + ' ml'),
     linea('Método', o.manual ? 'Ajustado a mano' : o.metodo),
-    linea('Calculado el', o.fecha),
+    o.fecha ? linea('Calculado el', o.fecha) : null,
     el('div', { class: 'fila', style: 'margin-top:14px' }, [
       el('button', { class: 'btn secundario', onclick: abrirPerfil }, 'Editar perfil'),
       el('button', { class: 'btn secundario', onclick: abrirObjetivos }, 'Ajustar a mano')
@@ -40,7 +40,7 @@ export function vista() {
     ]),
     interruptor(
       'Sumar las calorías del ejercicio',
-      'Si lo activas, lo que quemas entrenando se añade a lo que puedes comer. Está apagado a propósito: esas calorías son la estimación menos fiable de cualquier app y es fácil comerse de más.',
+      'Lo que quemas entrenando se suma a lo que puedes comer. Apagado a propósito: es la estimación menos fiable.',
       estado.ajustes.devolverKcalEjercicio,
       (v) => { estado.ajustes.devolverKcalEjercicio = v; guardar(); refrescar(); }
     )
@@ -62,7 +62,7 @@ export function vista() {
         return;
       }
       caja.appendChild(linea('Cuenta', u.email || '—'));
-      caja.appendChild(el('p', { class: 'ayuda', texto: 'Tus datos se guardan en este dispositivo y se copian a la nube, así los tienes igual en el móvil y en el ordenador.' }));
+      caja.appendChild(el('p', { class: 'ayuda', texto: 'Se guardan aquí y se copian a la nube.' }));
 
       caja.appendChild(el('button', {
         class: 'btn secundario ancho',
@@ -79,7 +79,7 @@ export function vista() {
         class: 'btn peligro ancho',
         onclick: () => confirmar(
           'Cerrar sesión',
-          'Se subirá lo que quede pendiente y luego se borrarán los datos de ESTE dispositivo. Siguen en la nube: vuelven al entrar otra vez.',
+          'Se sube lo pendiente y se borran los datos de este dispositivo. Siguen en la nube.',
           'Cerrar sesión',
           () => {
             nube.salir()
@@ -117,7 +117,7 @@ export function vista() {
     }, 'Bloquear ahora'));
   }
 
-  filas.push(el('p', { class: 'ayuda', texto: 'Qué protege y qué no: tapa la app, pero no cifra tus datos, que siguen guardados en claro en este navegador. Y el código de FitFree es público, así que no es seguridad de verdad. Para eso haría falta un servidor con cuentas.' }));
+  filas.push(el('p', { class: 'ayuda', texto: 'Tapa la app, no cifra nada. No es seguridad de verdad.' }));
 
   c.appendChild(el('div', { class: 'tarjeta' }, filas));
 
@@ -127,7 +127,7 @@ export function vista() {
   c.appendChild(el('div', { class: 'tarjeta' }, [
     el('div', { class: 'pista-caja alerta' }, [
       el('span', { texto: '⚠️' }),
-      el('div', { texto: 'Todo se guarda SOLO en este navegador. Si borras los datos de navegación o cambias de ordenador, se pierde. Exporta de vez en cuando: el archivo es tuyo.' })
+      el('div', { texto: 'Si borras los datos del navegador, se pierde. Exporta de vez en cuando.' })
     ]),
     el('button', { class: 'btn ancho', style: 'margin-bottom:8px', onclick: exportar }, '⬇️ Exportar copia (JSON)'),
     el('button', { class: 'btn secundario ancho', style: 'margin-bottom:8px', onclick: exportarCSV }, '📄 Exportar diario (CSV)'),
@@ -158,11 +158,10 @@ export function vista() {
   /* Aviso */
   c.appendChild(el('div', { class: 'tarjeta', style: 'margin-top:22px' }, [
     el('h3', { texto: 'Un recordatorio importante' }),
-    el('p', { class: 'ayuda', texto: 'FitFree calcula estimaciones a partir de fórmulas generales. No sabe nada de tu historial médico, tu analítica ni tu metabolismo real. No sustituye a un médico ni a un dietista-nutricionista, y no debe usarse para tratar ninguna condición de salud.' }),
-    el('p', { class: 'ayuda', texto: 'Si notas que contar calorías te está generando ansiedad o una relación difícil con la comida, para y habla con un profesional. La app es una herramienta, no un juez.' })
+    el('p', { class: 'ayuda', texto: 'Son estimaciones, no diagnósticos. No sustituyen a un médico ni a un dietista.' }),
+    el('p', { class: 'ayuda', texto: 'Si contar calorías te genera ansiedad, para y habla con alguien.' })
   ]));
 
-  c.appendChild(el('p', { class: 'ayuda', style: 'text-align:center;margin-top:20px', texto: 'FitFree · funciona sin conexión · tus datos no salen de aquí' }));
 
   return c;
 }
@@ -310,7 +309,7 @@ function abrirObjetivos() {
   abrirHoja('Ajustar a mano', el('div', null, [
     el('div', { class: 'pista-caja alerta' }, [
       el('span', { texto: '⚠️' }),
-      el('div', { texto: 'Si pones números a mano, dejo de recalcularlos por ti. Bajar mucho de tu cálculo automático no acelera nada bueno.' })
+      el('div', { texto: 'Si los pones a mano, dejo de recalcularlos por ti.' })
     ]),
     el('div', { class: 'campo' }, [el('label', { texto: 'Calorías' }), iKcal]),
     el('div', { class: 'fila' }, [

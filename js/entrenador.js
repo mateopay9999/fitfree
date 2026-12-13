@@ -436,13 +436,10 @@ export function consejos() {
       añadir({
         id: 'gasto-medido', icono: '🎯', prioridad: 1,
         titulo: 'Tu gasto real no es el que dice la fórmula',
-        texto: 'En los últimos ' + medido.ventana + ' días has comido ' + medido.mediaKcal
-          + ' kcal de media (' + medido.diasApuntados + ' días apuntados) y tu peso ha ido a '
-          + coma(medido.kgSemana, 2) + ' kg por semana (' + medido.pesadas + ' pesadas). '
-          + 'Con esos dos datos tu gasto real sale en unas ' + medido.kcal + ' kcal al día: '
-          + Math.abs(dif) + ' ' + masOMenos + ' que las ' + o.gasto + ' que calculó la fórmula. '
-          + 'Esto son tus números, no una media de población. Eso sí: mide lo que apuntas, '
-          + 'así que vale lo que valga tu diario.',
+        texto: 'Comes ' + medido.mediaKcal + ' kcal de media y tu peso va a '
+          + coma(medido.kgSemana, 2) + ' kg por semana. Con eso, tu gasto real son unas '
+          + medido.kcal + ' kcal al día: ' + Math.abs(dif) + ' ' + masOMenos + ' que las '
+          + o.gasto + ' de la fórmula. Mide lo que apuntas, así que vale lo que valga tu diario.',
         accion: { texto: 'Ver el objetivo que saldría', hacer: 'objetivo-medido' }
       });
     }
@@ -814,7 +811,7 @@ export function responderLocal(pregunta) {
   if (tiene('voy bien', 'esta funcionando', 'funciona el plan', 'como voy')) {
     const r = ritmoPeso(28);
     const prev = ritmoObjetivo();
-    if (!r) return 'Aún no te puedo contestar con datos: necesito al menos tres pesadas repartidas en un par de semanas. Con menos sería adivinar.';
+    if (!r) return 'Necesito al menos tres pesadas en dos semanas. Con menos sería adivinar.';
     return 'Tu peso va a ' + texto1(r.kgSemana) + ' kg por semana (recta sobre ' + r.pesos + ' pesadas de ' + r.dias + ' días) '
       + 'y tu plan apuntaba a ' + texto1(prev) + ' kg. '
       + (Math.abs(r.kgSemana - prev) < 0.15 ? 'Está funcionando: no toques nada.' : ajusteTexto(-(r.kgSemana - prev)).replace(/^prueba/, 'Prueba') + '.');

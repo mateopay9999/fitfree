@@ -66,7 +66,7 @@ export function vista() {
       ]));
     });
     c.appendChild(ul);
-    c.appendChild(el('p', { class: 'ayuda', texto: 'El 1RM estimado sale de una fórmula (Epley). Es una referencia para comparar tu progreso, no algo que debas intentar levantar.' }));
+    c.appendChild(el('p', { class: 'ayuda', texto: 'Estimado con la fórmula de Epley. No intentes levantarlo.' }));
   }
 
   return c;
@@ -82,7 +82,7 @@ function tarjetaHoy() {
   if (!estado.plan) {
     return el('div', { class: 'tarjeta' }, [
       el('h2', { texto: '¿Qué toca hoy?' }),
-      el('p', { class: 'ayuda', texto: 'Si asignas una rutina a cada día de la semana, la app te dirá qué toca sin que tengas que decidir nada. Decidir cansa; que te lo den hecho, no.' }),
+      el('p', { class: 'ayuda', texto: 'Asigna una rutina a cada día y la app te dirá qué toca.' }),
       el('button', { class: 'btn ancho', onclick: abrirPlan }, 'Crear mi plan semanal')
     ]);
   }
@@ -197,7 +197,7 @@ function abrirPlan() {
 
   cuerpo.appendChild(el('div', { class: 'pista-caja gris' }, [
     el('span', { texto: '💡' }),
-    el('div', { texto: 'Deja al menos un día de descanso. Entrenar el mismo músculo dos días seguidos no lo hace crecer más: lo hace crecer menos.' })
+    el('div', { texto: 'Deja un día de descanso entre sesiones del mismo músculo.' })
   ]));
 
   cuerpo.appendChild(el('button', {
@@ -650,7 +650,7 @@ function abrirCardio() {
     resultado,
     el('div', { class: 'pista-caja gris' }, [
       el('span', { texto: 'ℹ️' }),
-      el('div', { texto: 'Las calorías de ejercicio son la parte MENOS fiable de cualquier app. Por eso no se suman a lo que puedes comer, salvo que lo actives en Más.' })
+      el('div', { texto: 'No se suman a lo que puedes comer: es la estimación menos fiable. Se activa en Más.' })
     ]),
     el('button', {
       class: 'btn ancho',

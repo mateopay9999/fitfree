@@ -47,7 +47,7 @@ export function vista() {
 
   c.appendChild(el('div', { class: 'pista-caja gris', style: 'margin-top:20px' }, [
     el('span', { texto: 'ℹ️' }),
-    el('div', { texto: 'La base local trae ' + BASE.length + ' alimentos comunes y funciona sin internet. Al buscar, si hay conexión, también se consultan productos de marca en Open Food Facts (gratis y abierta).' })
+    el('div', { texto: 'La base local trae ' + BASE.length + ' alimentos y funciona sin internet. Con conexión busca también en Open Food Facts.' })
   ]));
 
   return c;
@@ -343,7 +343,7 @@ export function abrirCrear(fecha, comidaId, prellenado) {
   const cuerpo = el('div', null, [
     el('div', { class: 'pista-caja gris' }, [
       el('span', { texto: '📋' }),
-      el('div', { texto: 'Copia los valores POR 100 g del envase. Si el envase solo da valores por ración, divide entre los gramos de la ración y multiplica por 100.' })
+      el('div', { texto: 'Valores POR 100 g. Si el envase solo da la ración, divide entre sus gramos y multiplica por 100.' })
     ]),
     el('div', { class: 'campo' }, [el('label', { texto: 'Nombre' }), iNombre]),
     el('div', { class: 'campo' }, [el('label', { texto: 'Marca' }), iMarca]),
@@ -397,7 +397,7 @@ export function abrirTexto(fecha, comidaId) {
   let propuestas = [];
 
   const cuerpo = el('div', null, [
-    el('p', { class: 'ayuda', texto: 'Escribe con normalidad. Te enseño lo que he entendido y tú lo corriges antes de guardar: no se guarda nada sin que lo revises.' }),
+    el('p', { class: 'ayuda', texto: 'Escribe con normalidad. Lo revisas antes de guardar.' }),
     area,
     hayVoz() ? el('button', { class: 'btn secundario ancho', style: 'margin-top:10px', onclick: () => escuchar(area, procesar) }, '🎤 Dictar') : null,
     el('button', { class: 'btn ancho', style: 'margin-top:10px', onclick: procesar }, 'Analizar'),
@@ -599,7 +599,7 @@ export function abrirCodigo(fecha, comidaId) {
     estadoTxt,
     el('div', { class: 'pista-caja gris', style: 'margin-top:14px' }, [
       el('span', { texto: 'ℹ️' }),
-      el('div', { texto: 'Los productos vienen de Open Food Facts. Si tu producto no está, puedes crearlo y quedará guardado para siempre.' })
+      el('div', { texto: 'Productos de Open Food Facts. Si no está, puedes crearlo.' })
     ])
   ]);
 

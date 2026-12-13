@@ -84,12 +84,12 @@ function tarjetaPeso() {
     const semanas = faltan / porSemana;
     if (semanas > 0 && semanas < 260) {
       caja.appendChild(el('p', { class: 'ayuda', style: 'margin-top:10px', texto:
-        'Si mantienes este ritmo, llegarías a ' + estado.perfil.pesoObjetivo + ' kg en unas ' + Math.round(semanas) + ' semanas. Es una proyección matemática: el cuerpo no va en línea recta.' }));
+        'A este ritmo, llegarías a ' + estado.perfil.pesoObjetivo + ' kg en unas ' + Math.round(semanas) + ' semanas.' }));
     }
   }
 
   caja.appendChild(el('p', { class: 'ayuda', style: 'margin-top:8px', texto:
-    'La línea discontinua es la media de 7 días. Fíjate en ella, no en el dato diario: el peso sube y baja por agua, sal y digestión.' }));
+    'La línea discontinua es la media de 7 días. Fíjate en ella.' }));
 
   return caja;
 }
@@ -167,7 +167,7 @@ function tarjetaCalorias() {
   ]));
 
   caja.appendChild(el('p', { class: 'ayuda', style: 'margin-top:10px', texto:
-    'La media de la semana manda mucho más que cualquier día suelto. La línea de puntos es tu objetivo.' }));
+    'La línea de puntos es tu objetivo.' }));
 
   return caja;
 }
@@ -205,10 +205,10 @@ function tarjetaResumen() {
 }
 
 function mensajeRacha(dias) {
-  if (dias >= 6) return 'Casi toda la semana registrada. Esa constancia es exactamente lo que hace que los datos sirvan para algo.';
-  if (dias >= 3) return 'Vas a medias. No pasa nada: registra lo que puedas, aunque sea a ojo. Un dato aproximado vale más que ninguno.';
-  if (dias > 0) return 'Has empezado. Registrar aunque sea un día suelto ya te da información.';
-  return 'Esta semana no has registrado nada. Se retoma cuando quieras, sin drama.';
+  if (dias >= 6) return 'Casi toda la semana registrada.';
+  if (dias >= 3) return 'Vas a medias. Un dato a ojo vale más que ninguno.';
+  if (dias > 0) return 'Has empezado.';
+  return 'Esta semana no has registrado nada.';
 }
 
 /* ---------------------------------------------------------------- Medidas */
