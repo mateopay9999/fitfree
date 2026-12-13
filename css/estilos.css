@@ -700,3 +700,52 @@ body.bloqueado { overflow-x: hidden; }
 .comparar-flecha { color: var(--texto-2); font-size: .875rem; }
 .comparar-ahora { font-variant-numeric: tabular-nums; }
 .comparar-ahora.cambia { color: var(--acento); font-weight: 700; }
+
+/* === Pantalla Hoy === */
+
+/* Las tres acciones: mismo tamaño, mismo peso, icono de trazo.
+   Antes eran un botón verde con emoji y dos cajas desiguales. */
+.acciones-hoy {
+  display: grid; grid-template-columns: repeat(3, 1fr);
+  gap: 8px; margin-bottom: 20px;
+}
+.accion-hoy {
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  padding: 13px 6px 11px;
+  background: var(--superficie); color: var(--texto);
+  border: 1px solid var(--borde); border-radius: 14px;
+  font-family: inherit; font-size: .8125rem; font-weight: 600;
+  cursor: pointer;
+  transition: border-color .15s, background .15s;
+}
+.accion-hoy:active { background: var(--superficie-2); }
+.accion-hoy.principal {
+  background: var(--acento); border-color: var(--acento); color: #04231a;
+}
+.accion-icono {
+  width: 22px; height: 22px; flex: none;
+  fill: none; stroke: currentColor; stroke-width: 1.9;
+}
+
+/* Icono de trazo genérico, para cualquier sitio que lo pida. */
+/* flex: none es obligatorio: dentro de un .btn (que es flex) un SVG sin tamaño
+   intrínseco se comprime hasta quedarse en un punto. */
+.icono-svg {
+  width: 20px; height: 20px; flex: none;
+  fill: none; stroke: currentColor; stroke-width: 1.9;
+}
+
+/* Una comida sin nada no necesita una fila que lo diga: basta con que la
+   cabecera se vea apagada. Cuatro comidas vacías eran cuatro líneas muertas. */
+.tarjeta.plana.vacia .comida-cab { opacity: .55; }
+
+.agua-botones { display: flex; gap: 8px; margin-top: 12px; }
+.agua-botones .chip {
+  flex: 1 1 0; justify-content: center;
+  font-variant-numeric: tabular-nums;
+}
+.agua-botones .agua-quitar { color: var(--texto-2); }
+.vacio-icono {
+  width: 30px; height: 30px; display: block; margin: 0 auto 10px;
+  fill: none; stroke: currentColor; stroke-width: 1.7; opacity: .7;
+}

@@ -288,8 +288,12 @@ export function graficaBarras(datos, opciones) {
 /* ------------------------------------------------------------------ Vacíos */
 
 export function vacio(emoji, texto, botonTexto, alPulsar) {
+  /* `emoji` puede ser un emoji de siempre o un nodo (un icono de trazo). */
+  const cabeza = typeof emoji === 'string'
+    ? el('span', { class: 'emoji', texto: emoji })
+    : emoji;
   return el('div', { class: 'vacio' }, [
-    el('span', { class: 'emoji', texto: emoji }),
+    cabeza,
     el('p', { texto: texto }),
     botonTexto ? el('button', { class: 'btn', onclick: alPulsar }, botonTexto) : null
   ]);
@@ -306,6 +310,29 @@ export function vacio(emoji, texto, botonTexto, alPulsar) {
  */
 
 const NS_SVG = 'http://www.w3.org/2000/svg';
+
+/* Iconos de línea, los mismos trazos que la barra de abajo. Un emoji cambia de
+ * dibujo en cada sistema y nunca encaja con el resto; un trazo propio sí. */
+export const ICONOS = {
+  buscar: 'M11 4a7 7 0 100 14 7 7 0 000-14zM20 20l-4.1-4.1',
+  texto: 'M4 7h16M4 12h11M4 17h7',
+  codigo: 'M4 6v12M7 6v12M11 6v12M14 6v12M18 6v12M21 6v12',
+  mas: 'M12 5v14M5 12h14',
+  menos: 'M5 12h14',
+  pesas: 'M6.5 7v10M3.5 9.5v5M17.5 7v10M20.5 9.5v5M6.5 12h11',
+  voz: 'M12 3a3 3 0 00-3 3v6a3 3 0 006 0V6a3 3 0 00-3-3zM5 11a7 7 0 0014 0M12 18v3'
+};
+
+/** Un icono de 24×24 dibujado a trazo. `d` sale de ICONOS. */
+export function icono(d, clase) {
+  const svg = svgNodo('svg', {
+    viewBox: '0 0 24 24', 'aria-hidden': 'true', class: clase || 'icono-svg'
+  });
+  svg.appendChild(svgNodo('path', {
+    d: d, 'stroke-linecap': 'round', 'stroke-linejoin': 'round'
+  }));
+  return svg;
+}
 
 function svgNodo(tag, atributos) {
   const n = document.createElementNS(NS_SVG, tag);

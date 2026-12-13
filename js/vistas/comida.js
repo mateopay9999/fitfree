@@ -1,7 +1,7 @@
 /* Buscar, crear y registrar alimentos. */
 
 import { estado, guardar, dia, nuevoId, anotarReciente, esFavorito, alternarFavorito, COMIDAS } from '../datos.js';
-import { el, vaciar, avisar, abrirHoja, cerrarHoja, confirmar, num, kcal as fkcal, vacio } from '../ui.js';
+import { el, vaciar, avisar, abrirHoja, cerrarHoja, confirmar, num, kcal as fkcal, vacio, icono, ICONOS } from '../ui.js';
 import { buscarLocal, buscarOFF, porCodigoBarras, porId, nutrientes, unidades, BASE } from '../alimentos.js';
 import { analizar } from '../parser.js';
 import { refrescar, ruta } from '../nav.js';
@@ -14,13 +14,13 @@ export function vista() {
   c.appendChild(el('div', { class: 'seccion' }, [el('h1', { texto: 'Comida' })]));
 
   c.appendChild(el('div', { class: 'fila', style: 'margin-bottom:18px' }, [
-    el('button', { class: 'btn', onclick: () => abrirBuscador(ruta.fecha, null) }, '🔍 Buscar'),
+    el('button', { class: 'btn', onclick: () => abrirBuscador(ruta.fecha, null) }, [icono(ICONOS.buscar, 'icono-svg'), 'Buscar']),
     el('button', { class: 'btn secundario', onclick: () => abrirCrear(null, null) }, '➕ Crear')
   ]));
 
   c.appendChild(el('div', { class: 'fila', style: 'margin-bottom:8px' }, [
-    el('button', { class: 'btn secundario', onclick: () => abrirTexto(ruta.fecha, null) }, '✍️ Escribir'),
-    el('button', { class: 'btn secundario', onclick: () => abrirCodigo(ruta.fecha, null) }, '📷 Código')
+    el('button', { class: 'btn secundario', onclick: () => abrirTexto(ruta.fecha, null) }, [icono(ICONOS.texto, 'icono-svg'), 'Escribir']),
+    el('button', { class: 'btn secundario', onclick: () => abrirCodigo(ruta.fecha, null) }, [icono(ICONOS.codigo, 'icono-svg'), 'Código'])
   ]));
 
   // Mis alimentos
@@ -79,10 +79,10 @@ export function abrirBuscador(fecha, comidaId) {
     botones.appendChild(el('button', {
       class: 'btn secundario',
       onclick: () => escuchar(buscador, () => buscar())
-    }, '🎤 Hablar'));
+    }, [icono(ICONOS.voz, 'icono-svg'), 'Hablar']));
   }
-  botones.appendChild(el('button', { class: 'btn secundario', onclick: () => { cerrarHoja(); abrirTexto(fecha, comidaId); } }, '✍️ Frase'));
-  botones.appendChild(el('button', { class: 'btn secundario', onclick: () => { cerrarHoja(); abrirCodigo(fecha, comidaId); } }, '📷 Código'));
+  botones.appendChild(el('button', { class: 'btn secundario', onclick: () => { cerrarHoja(); abrirTexto(fecha, comidaId); } }, [icono(ICONOS.texto, 'icono-svg'), 'Escribir']));
+  botones.appendChild(el('button', { class: 'btn secundario', onclick: () => { cerrarHoja(); abrirCodigo(fecha, comidaId); } }, [icono(ICONOS.codigo, 'icono-svg'), 'Código']));
 
   const resultados = el('div', { style: 'margin-top:6px' });
 
@@ -399,7 +399,7 @@ export function abrirTexto(fecha, comidaId) {
   const cuerpo = el('div', null, [
     el('p', { class: 'ayuda', texto: 'Escribe con normalidad. Lo revisas antes de guardar.' }),
     area,
-    hayVoz() ? el('button', { class: 'btn secundario ancho', style: 'margin-top:10px', onclick: () => escuchar(area, procesar) }, '🎤 Dictar') : null,
+    hayVoz() ? el('button', { class: 'btn secundario ancho', style: 'margin-top:10px', onclick: () => escuchar(area, procesar) }, [icono(ICONOS.voz, 'icono-svg'), 'Dictar']) : null,
     el('button', { class: 'btn ancho', style: 'margin-top:10px', onclick: procesar }, 'Analizar'),
     salida
   ]);
@@ -582,7 +582,7 @@ export function abrirCodigo(fecha, comidaId) {
   }
 
   const cuerpo = el('div', null, [
-    el('button', { class: 'btn ancho', onclick: escanear }, '📷 Escanear con la cámara'),
+    el('button', { class: 'btn ancho', onclick: escanear }, [icono(ICONOS.codigo, 'icono-svg'), 'Escanear con la cámara']),
     video,
     el('div', { class: 'campo', style: 'margin-top:16px' }, [
       el('label', { texto: 'O escribe el código' }),

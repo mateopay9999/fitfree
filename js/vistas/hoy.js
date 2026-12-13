@@ -2,7 +2,7 @@
 
 import { estado, guardar, dia, totales, totalComida, kcalEjercicio, COMIDAS, hoyISO, sumarDias, nombreDia, nuevoId, rutinaDelDia } from '../datos.js';
 import { plantillaPorId } from '../ejercicios.js';
-import { el, avisar, anillo, barraMacro, num, abrirHoja, cerrarHoja, vacio } from '../ui.js';
+import { el, avisar, anillo, barraMacro, num, abrirHoja, cerrarHoja, vacio, icono, ICONOS } from '../ui.js';
 import { abrirBuscador, abrirDetalle, abrirTexto, abrirCodigo, borrarEntrada } from './comida.js';
 import { porId } from '../alimentos.js';
 import { ruta, refrescar, ir } from '../nav.js';
@@ -40,13 +40,14 @@ export function vista() {
       : null
   ]));
 
-  c.appendChild(consejo(t, o, fecha));
+  const aviso = consejo(t, o, fecha);
+  if (aviso) c.appendChild(aviso);
 
   /* --- Acciones rápidas --- */
-  c.appendChild(el('div', { class: 'fila', style: 'margin-bottom:8px' }, [
-    el('button', { class: 'btn', onclick: () => abrirBuscador(fecha, null) }, '🔍 Buscar'),
-    el('button', { class: 'btn secundario', onclick: () => abrirTexto(fecha, null) }, '✍️ Frase'),
-    el('button', { class: 'btn secundario', onclick: () => abrirCodigo(fecha, null) }, '📷')
+  c.appendChild(el('div', { class: 'acciones-hoy' }, [
+    accion(ICONOS.buscar, 'Buscar', () => abrirBuscador(fecha, null), true),
+    accion(ICONOS.texto, 'Escribir', () => abrirTexto(fecha, null)),
+    accion(ICONOS.codigo, 'Código', () => abrirCodigo(fecha, null))
   ]));
 
   /* --- Comidas --- */
@@ -64,9 +65,7 @@ export function vista() {
       }, '+')
     ]));
 
-    if (!entradas.length) {
-      caja.appendChild(el('p', { class: 'ayuda', style: 'padding:14px 16px;margin:0', texto: 'Nada todavía.' }));
-    } else {
+    if (entradas.length) {
       const ul = el('ul', { class: 'lista' });
       entradas.forEach((e) => {
         ul.appendChild(el('li', null, [
@@ -85,6 +84,8 @@ export function vista() {
         ]));
       });
       caja.appendChild(ul);
+    } else {
+      caja.classList.add('vacia');
     }
     c.appendChild(caja);
   });
@@ -115,11 +116,11 @@ export function vista() {
       ]));
     } else if (estado.plan) {
       c.appendChild(el('div', { class: 'tarjeta' }, [
-        vacio('😌', 'Según tu plan, hoy toca descansar. El músculo crece descansando.')
+        vacio(icono(ICONOS.pesas, 'vacio-icono'), 'Según tu plan, hoy toca descansar.')
       ]));
     } else {
       c.appendChild(el('div', { class: 'tarjeta' }, [
-        vacio('🏋️', 'Sin entreno registrado este día.', 'Ir a entrenos', () => ir('entrenos'))
+        vacio(icono(ICONOS.pesas, 'vacio-icono'), 'Sin entreno registrado este día.', 'Ir a entrenos', () => ir('entrenos'))
       ]));
     }
   } else {
@@ -167,40 +168,50 @@ function selectorFecha(fecha) {
   ]);
 }
 
+/** Botón de acción: icono arriba, palabra debajo, los tres del mismo tamaño. */
+function accion(d, texto, alPulsar, principal) {
+  return el('button', {
+    class: principal ? 'accion-hoy principal' : 'accion-hoy',
+    onclick: alPulsar
+  }, [icono(d, 'accion-icono'), el('span', { texto: texto })]);
+}
+
 function linea(a, b) {
   return el('div', { class: 'linea-dato' }, [el('span', { texto: a }), el('span', { texto: b })]);
 }
 
 /* --------------------------------------------------------------- Consejo */
 
-/* Un consejo útil y sin culpa. Nunca regaña: informa. */
+/* El anillo ya dice cuánto te queda y las barras cuánta proteína. Repetirlo
+ * debajo con un emoji no informa de nada. Esto solo sale cuando añade algo que
+ * no se ve arriba, y si no, devuelve null y no ocupa sitio. */
 function consejo(t, o, fecha) {
   const restante = o.kcal - t.kcal;
   const proteRestante = o.prote - t.p;
   const esHoy = fecha === hoyISO();
   const hora = new Date().getHours();
 
-  let texto;
-  let clase = 'pista-caja';
-
   if (t.kcal === 0) {
-    texto = esHoy ? 'Aún no has registrado nada hoy. Empieza por lo que acabas de comer: se tarda menos de un minuto.'
-      : 'No hay nada registrado este día.';
-    clase = 'pista-caja gris';
-  } else if (restante < -200) {
-    texto = 'Vas ' + num(Math.abs(Math.round(restante))) + ' kcal por encima del objetivo. Un día no rompe nada: lo que cuenta es la media de la semana.';
-    clase = 'pista-caja alerta';
-  } else if (proteRestante > 40 && esHoy && hora >= 18) {
-    texto = 'Te faltan ' + Math.round(proteRestante) + ' g de proteína. Un yogur griego, atún o un batido lo arreglan rápido.';
-  } else if (restante > 300 && esHoy && hora >= 21) {
-    texto = 'Te quedan ' + num(Math.round(restante)) + ' kcal por comer. Comer bastante menos de lo previsto tampoco ayuda al objetivo.';
-  } else if (restante >= 0) {
-    texto = 'Te quedan ' + num(Math.round(restante)) + ' kcal y ' + Math.max(Math.round(proteRestante), 0) + ' g de proteína.';
-  } else {
-    texto = 'Justo en el objetivo. Bien ahí.';
+    return el('div', { class: 'pista-caja gris' }, [
+      el('div', { texto: esHoy ? 'Nada registrado hoy.' : 'Nada registrado este día.' })
+    ]);
   }
-
-  return el('div', { class: clase }, [el('span', { texto: '💡' }), el('div', { texto: texto })]);
+  if (restante < -200) {
+    return el('div', { class: 'pista-caja alerta' }, [
+      el('div', { texto: num(Math.abs(Math.round(restante))) + ' kcal por encima. Cuenta la media de la semana.' })
+    ]);
+  }
+  if (proteRestante > 40 && esHoy && hora >= 18) {
+    return el('div', { class: 'pista-caja' }, [
+      el('div', { texto: 'Te faltan ' + Math.round(proteRestante) + ' g de proteína y queda poco día.' })
+    ]);
+  }
+  if (restante > 300 && esHoy && hora >= 21) {
+    return el('div', { class: 'pista-caja' }, [
+      el('div', { texto: 'Te quedan ' + num(Math.round(restante)) + ' kcal sin comer.' })
+    ]);
+  }
+  return null;   // el anillo ya lo ha dicho
 }
 
 /* ----------------------------------------------------------------- Agua */
@@ -212,10 +223,10 @@ function tarjetaAgua(fecha, d) {
   function pintar() {
     caja.textContent = '';
     caja.appendChild(barraMacro('Agua', d.agua, objetivo, 'b-agua', 'ml'));
-    caja.appendChild(el('div', { class: 'chips', style: 'margin-top:12px' }, [
-      botonAgua(200, '🥛 200'), botonAgua(330, '🥤 330'), botonAgua(500, '💧 500'),
+    caja.appendChild(el('div', { class: 'agua-botones' }, [
+      botonAgua(200, '+200'), botonAgua(330, '+330'), botonAgua(500, '+500'),
       el('button', {
-        class: 'chip',
+        class: 'chip agua-quitar', 'aria-label': 'Quitar 200 ml',
         onclick: () => { if (d.agua > 0) { d.agua = Math.max(d.agua - 200, 0); guardar(); pintar(); } }
       }, '−200')
     ]));
