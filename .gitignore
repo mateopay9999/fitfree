@@ -13,3 +13,4 @@ mateofit-diario-*.csv
 
 # Ajustes locales de Claude Code (de esta máquina, no del proyecto)
 .claude/settings.local.json
+_portafolio/
